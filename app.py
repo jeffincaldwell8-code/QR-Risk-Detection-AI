@@ -1,0 +1,307 @@
+"""QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection.
+
+Day 1 Foundation Application (Flask Backend).
+
+Features included in Day 1:
+    - Secure QR image upload (extension + content validation + size limit)
+    - QR decoding using OpenCV (optional pyzbar fallback)
+    - Offline URL syntax validation and payload classification
+    - Preliminary rule-based indicator checks (NOT a trained AI/ML model)
+    - Safe result rendering (never auto-opens or executes decoded payloads)
+    - Optional JSON API endpoint (/api/scan) for testing and future expansion
+"""
+
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, Optional, Tuple
+
+from flask import (
+    Flask,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
+from PIL import Image, UnidentifiedImageError
+from werkzeug.utils import secure_filename
+
+from modules.qr_decoder import decode_qr_image
+from modules.risk_analyzer import analyze_preliminary_risk
+from modules.url_validator import validate_qr_content
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+BASE_DIR = Path(__file__).resolve().parent
+UPLOAD_FOLDER = BASE_DIR / "uploads"
+UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "bmp", "gif"}
+ALLOWED_PIL_FORMATS = {"PNG", "JPEG", "WEBP", "BMP", "GIF"}
+MAX_UPLOAD_MB = 5
+MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+
+# Strict pattern for generated preview filenames served from /uploads/<name>.
+SAFE_STORED_FILENAME_RE = re.compile(r"^[0-9a-f]{32}\.(png|jpg|jpeg|webp|bmp|gif)$")
+
+app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get("QCRCL_SECRET_KEY", os.urandom(32))
+app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
+
+
+# ---------------------------------------------------------------------------
+# Security Response Headers
+# ---------------------------------------------------------------------------
+@app.after_request
+def apply_security_headers(response):
+    """Attach baseline security headers to every HTTP response."""
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+# ---------------------------------------------------------------------------
+# File Validation & Processing Helpers
+# ---------------------------------------------------------------------------
+def _allowed_extension(filename: str) -> bool:
+    """Return True if filename has a supported image extension."""
+    if "." not in filename:
+        return False
+    ext = filename.rsplit(".", 1)[1].lower()
+    return ext in ALLOWED_EXTENSIONS
+
+
+def _verify_image_integrity(file_path: Path) -> bool:
+    """Confirm the saved file is genuinely a supported image using Pillow."""
+    try:
+        with Image.open(file_path) as img:
+            img_format = (img.format or "").upper()
+            if img_format not in ALLOWED_PIL_FORMATS:
+                return False
+            img.verify()
+        return True
+    except (UnidentifiedImageError, OSError, ValueError):
+        return False
+
+
+def _save_validated_upload(file_storage) -> Tuple[Optional[Path], Optional[str], Optional[str], Optional[str]]:
+    """Validate and safely store an uploaded QR image.
+
+    Returns:
+        Tuple of (saved_path, stored_filename, original_filename, error_message).
+    """
+    if file_storage is None or not file_storage.filename:
+        return None, None, None, "Please select a QR code image file before scanning."
+
+    original_name = secure_filename(file_storage.filename)
+    if not original_name or not _allowed_extension(original_name):
+        allowed_list = ", ".join(sorted(ext.upper() for ext in ALLOWED_EXTENSIONS))
+        return (
+            None,
+            None,
+            original_name or None,
+            f"Unsupported file format. Please upload an image ({allowed_list}).",
+        )
+
+    ext = original_name.rsplit(".", 1)[1].lower()
+    stored_filename = f"{uuid.uuid4().hex}.{ext}"
+    saved_path = UPLOAD_FOLDER / stored_filename
+
+    try:
+        file_storage.save(str(saved_path))
+    except OSError:
+        return None, None, original_name, "Could not save the uploaded file on the server."
+
+    # Reject empty files.
+    if saved_path.stat().st_size == 0:
+        saved_path.unlink(missing_ok=True)
+        return None, None, original_name, "The uploaded file is empty."
+
+    # Verify the file bytes actually represent a supported image format.
+    if not _verify_image_integrity(saved_path):
+        saved_path.unlink(missing_ok=True)
+        return (
+            None,
+            None,
+            original_name,
+            "The uploaded file does not appear to be a valid or supported image.",
+        )
+
+    return saved_path, stored_filename, original_name, None
+
+
+def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optional[str], int]:
+    """Execute the full Day 1 upload -> decode -> validate -> preliminary check pipeline.
+
+    Returns:
+        Tuple of (result_dict, error_message, http_status_code).
+    """
+    saved_path, stored_filename, original_name, upload_error = _save_validated_upload(file_storage)
+    if upload_error or saved_path is None or stored_filename is None:
+        return None, upload_error, 400
+
+    decode_result = decode_qr_image(str(saved_path))
+    if not decode_result["success"] or not decode_result["decoded_text"]:
+        # Clean up unreadable images so disk space is not wasted.
+        saved_path.unlink(missing_ok=True)
+        return None, str(decode_result["error"] or "Could not read a QR code from this image."), 422
+
+    decoded_text = str(decode_result["decoded_text"])
+    validation_result = validate_qr_content(decoded_text)
+    risk_result = analyze_preliminary_risk(validation_result)
+
+    file_size_kb = round(saved_path.stat().st_size / 1024, 1)
+    scan_timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    payload: Dict[str, object] = {
+        "scan_id": stored_filename.split(".", 1)[0][:12].upper(),
+        "timestamp": scan_timestamp,
+        "file_info": {
+            "original_name": original_name,
+            "stored_filename": stored_filename,
+            "preview_url": url_for("serve_upload", filename=stored_filename),
+            "size_kb": file_size_kb,
+            "image_size": decode_result["image_size"],
+        },
+        "decode": decode_result,
+        "validation": validation_result,
+        "risk": risk_result,
+    }
+    return payload, None, 200
+
+
+# ---------------------------------------------------------------------------
+# Routes
+# ---------------------------------------------------------------------------
+@app.route("/", methods=["GET"])
+def index():
+    """Render the QCRCL Day 1 upload and overview dashboard."""
+    return render_template(
+        "index.html",
+        max_upload_mb=MAX_UPLOAD_MB,
+        allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+        error_message=None,
+    )
+
+
+@app.route("/scan", methods=["POST"])
+def scan():
+    """Handle QR image upload form submission and render the preliminary result page."""
+    file_storage = request.files.get("qr_image")
+    result, error_message, status_code = _run_day1_pipeline(file_storage)
+
+    if error_message or result is None:
+        return (
+            render_template(
+                "index.html",
+                max_upload_mb=MAX_UPLOAD_MB,
+                allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+                error_message=error_message,
+            ),
+            status_code,
+        )
+
+    return render_template("result.html", result=result)
+
+
+@app.route("/result", methods=["GET"])
+def result_redirect():
+    """Redirect direct GET visits to /result back to the scanner homepage."""
+    return redirect(url_for("index"))
+
+
+@app.route("/api/scan", methods=["POST"])
+def api_scan():
+    """JSON API endpoint running the same Day 1 pipeline for testing and integration."""
+    file_storage = request.files.get("qr_image")
+    result, error_message, status_code = _run_day1_pipeline(file_storage)
+    if error_message or result is None:
+        return jsonify({"success": False, "error": error_message}), status_code
+    return jsonify({"success": True, "data": result}), 200
+
+
+@app.route("/uploads/<filename>", methods=["GET"])
+def serve_upload(filename: str):
+    """Serve only server-generated safe preview image filenames from uploads/."""
+    if not SAFE_STORED_FILENAME_RE.match(filename):
+        return jsonify({"error": "Invalid file reference."}), 404
+    return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
+
+@app.route("/health", methods=["GET"])
+def health():
+    """Simple health check endpoint for local verification."""
+    return jsonify(
+        {
+            "status": "ok",
+            "project": "QCRCL",
+            "phase": "Day 1 Foundation",
+            "ai_model_loaded": False,
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
+# Error Handlers
+# ---------------------------------------------------------------------------
+@app.errorhandler(413)
+def file_too_large(_error):
+    """Return a clear message when an uploaded file exceeds MAX_CONTENT_LENGTH."""
+    message = f"File is too large. Maximum allowed upload size is {MAX_UPLOAD_MB} MB."
+    if request.path.startswith("/api/"):
+        return jsonify({"success": False, "error": message}), 413
+    return (
+        render_template(
+            "index.html",
+            max_upload_mb=MAX_UPLOAD_MB,
+            allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+            error_message=message,
+        ),
+        413,
+    )
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    """Handle unknown routes gracefully."""
+    if request.path.startswith("/api/"):
+        return jsonify({"success": False, "error": "Endpoint not found."}), 404
+    return (
+        render_template(
+            "index.html",
+            max_upload_mb=MAX_UPLOAD_MB,
+            allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+            error_message="The page you requested was not found. Use the scanner below.",
+        ),
+        404,
+    )
+
+
+@app.errorhandler(500)
+def server_error(_error):
+    """Handle unexpected server errors without leaking stack traces."""
+    message = "An unexpected error occurred while processing the QR image. Please try again."
+    if request.path.startswith("/api/"):
+        return jsonify({"success": False, "error": message}), 500
+    return (
+        render_template(
+            "index.html",
+            max_upload_mb=MAX_UPLOAD_MB,
+            allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+            error_message=message,
+        ),
+        500,
+    )
+
+
+if __name__ == "__main__":
+    # Debug mode is controlled by environment variable; default False for safer local runs.
+    debug_mode = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="127.0.0.1", port=5000, debug=debug_mode)

@@ -1,0 +1,8 @@
+Flask>=3.0.0,<4.0.0
+Werkzeug>=3.0.0,<4.0.0
+opencv-python-headless>=4.10.0
+numpy>=2.0.0
+Pillow>=10.4.0
+qrcode>=8.0
+# Optional fallback QR decoder (requires native libzbar binary on Windows):
+# pyzbar>=0.1.9

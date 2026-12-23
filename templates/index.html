@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QCRCL — QR Code Risk Detection (Day 1 Foundation)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M19 19h2v2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>QCRCL</strong>
+          <small>QR Risk Detection</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#scanner" class="active">Scanner</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href="#about">About</a>
+      </nav>
+
+      <span class="phase-pill">Day 1 &bull; Foundation</span>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="hero-content">
+        <div class="eyebrow">
+          <span class="dot"></span>
+          Offline Safe Inspection &mdash; No Trained AI Model Active Yet
+        </div>
+        <h1>
+          Context-Route Consistency Learning for
+          <span class="gradient-text">Explainable QR Code Risk Detection</span>
+        </h1>
+        <p class="hero-subtitle">
+          Upload a QR code image to decode its hidden payload, inspect URL syntax offline,
+          and view transparent preliminary placeholder checks &mdash; without automatically
+          opening or contacting the destination.
+        </p>
+      </div>
+    </section>
+
+    <!-- Scanner Card -->
+    <section id="scanner" class="scanner-section">
+      <div class="glass-card scanner-card">
+        <div class="card-header">
+          <div>
+            <h2>QR Code Scanner</h2>
+            <p class="card-desc">
+              Supported formats: {{ allowed_extensions | join(', ') }} &bull; Max size: {{ max_upload_mb }} MB
+            </p>
+          </div>
+          <span class="status-chip info-chip">OpenCV Decoder Ready</span>
+        </div>
+
+        <!-- Server-side / Client-side alert messages -->
+        <div id="clientAlert" class="alert alert-error hidden" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span id="clientAlertText"></span>
+        </div>
+
+        {% if error_message %}
+        <div class="alert alert-error" role="alert">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{{ error_message }}</span>
+        </div>
+        {% endif %}
+
+        <form
+          id="scanForm"
+          action="{{ url_for('scan') }}"
+          method="POST"
+          enctype="multipart/form-data"
+          data-max-mb="{{ max_upload_mb }}"
+          data-allowed="{{ allowed_extensions | join(',') | lower }}"
+          novalidate
+        >
+          <div class="upload-grid">
+            <!-- Dropzone -->
+            <div
+              id="dropzone"
+              class="dropzone"
+              tabindex="0"
+              role="button"
+              aria-label="Upload QR code image by clicking or dragging and dropping"
+            >
+              <input
+                type="file"
+                id="qrInput"
+                name="qr_image"
+                accept=".png,.jpg,.jpeg,.webp,.bmp,.gif,image/*"
+                class="file-input-hidden"
+                required
+              />
+
+              <div class="dropzone-inner">
+                <div class="upload-icon-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 16V4m0 0-4 4m4-4 4 4" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <h3>Drag &amp; drop a QR image here</h3>
+                <p>or click to browse from your computer</p>
+                <span class="browse-btn">Choose Image File</span>
+              </div>
+            </div>
+
+            <!-- Live Preview Panel -->
+            <div class="preview-panel">
+              <div class="preview-header">
+                <span>QR Image Preview</span>
+                <button type="button" id="clearFileBtn" class="btn-text hidden">Remove</button>
+              </div>
+
+              <div id="previewEmpty" class="preview-empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="3" height="3" />
+                  <rect x="19" y="14" width="2" height="2" />
+                  <rect x="14" y="19" width="2" height="2" />
+                  <rect x="18" y="18" width="3" height="3" />
+                </svg>
+                <p>No image selected yet</p>
+                <small>Your QR preview will appear here before scanning</small>
+              </div>
+
+              <div id="previewFilled" class="preview-filled hidden">
+                <div class="preview-img-box">
+                  <img id="previewImage" src="" alt="Selected QR code preview" />
+                </div>
+                <div class="preview-meta">
+                  <div class="meta-row">
+                    <span class="meta-label">File</span>
+                    <span id="metaFileName" class="meta-value">&mdash;</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Size</span>
+                    <span id="metaFileSize" class="meta-value">&mdash;</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-label">Dimensions</span>
+                    <span id="metaFileDims" class="meta-value">Loading&hellip;</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Bar -->
+          <div class="form-actions">
+            <div class="safety-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2 4 5v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V5l-8-3z" />
+                <path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Decoded URLs are displayed as plain text and are never opened automatically.</span>
+            </div>
+
+            <button type="submit" id="scanSubmitBtn" class="btn-primary">
+              <span class="btn-label">Scan QR Code</span>
+              <span class="btn-spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Day 1 Pipeline -->
+    <section id="pipeline" class="section-block">
+      <div class="section-heading">
+        <h2>Day 1 Inspection Pipeline</h2>
+        <p>Four clean, modular stages powering the initial foundation.</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="glass-card step-card">
+          <span class="step-num">01</span>
+          <h3>Secure Upload</h3>
+          <p>Checks allowed image extensions, enforces a {{ max_upload_mb }} MB limit, and verifies file bytes via Pillow.</p>
+        </article>
+        <article class="glass-card step-card">
+          <span class="step-num">02</span>
+          <h3>QR Decoding</h3>
+          <p>Uses OpenCV <code>QRCodeDetector</code> across grayscale, bordered, and thresholded passes.</p>
+        </article>
+        <article class="glass-card step-card">
+          <span class="step-num">03</span>
+          <h3>Offline Validation</h3>
+          <p>Classifies URLs, UPI, Wi-Fi, unsafe schemes, or plain text and parses URL syntax with no network calls.</p>
+        </article>
+        <article class="glass-card step-card">
+          <span class="step-num">04</span>
+          <h3>Placeholder Checks</h3>
+          <p>Flags basic static indicators (HTTP, raw IP, <code>@</code> trick, shorteners). Not a trained AI model.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Project Roadmap -->
+    <section id="roadmap" class="section-block">
+      <div class="section-heading">
+        <h2>Progressive Development Roadmap</h2>
+        <p>Honest status of what is implemented today versus planned future phases.</p>
+      </div>
+
+      <div class="glass-card roadmap-card">
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 1</span>
+          <div>
+            <h3>Foundation &amp; Initial QR Scanner</h3>
+            <p>Project structure, Flask backend, responsive UI, image upload, OpenCV QR decoding, URL syntax validation, and rule-based placeholder indicators.</p>
+          </div>
+        </div>
+        <div class="roadmap-item">
+          <span class="roadmap-badge badge-planned">Planned</span>
+          <div>
+            <h3>URL Phishing Detection &amp; Destination Analysis</h3>
+            <p>Trained ML/AI classification models, redirect chain inspection, domain identity checks, and destination webpage content analysis.</p>
+          </div>
+        </div>
+        <div class="roadmap-item">
+          <span class="roadmap-badge badge-planned">Planned</span>
+          <div>
+            <h3>OCR Context &amp; QCRCL Novelty</h3>
+            <p>Surrounding QR context extraction via OCR, mismatch sample generation, Context-Route Consistency Learning, and explainable AI scoring.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section-block">
+      <div class="glass-card about-card">
+        <h2>About This Research Project</h2>
+        <p>
+          <strong>QCRCL (Context-Route Consistency Learning for Explainable QR Code Risk Detection)</strong>
+          aims to go beyond traditional blacklist and URL-only checks by eventually comparing the
+          surrounding visual/text context of a QR code with its actual resolved destination.
+          Day 1 deliberately establishes a clean, safe, testable software foundation before any
+          machine learning or novelty modules are introduced.
+        </p>
+        <div class="disclaimer-box">
+          <strong>Day 1 Transparency Notice:</strong> This build does <em>not</em> include a trained AI model,
+          does <em>not</em> fetch external websites, and does <em>not</em> display fabricated accuracy metrics.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 1 Foundation)</span>
+      <span>Built with Python, Flask, OpenCV &amp; HTML5/CSS3/JS</span>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

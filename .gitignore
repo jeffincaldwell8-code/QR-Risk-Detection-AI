@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+uploads/*
+!uploads/.gitkeep
+tests/sample_qrs/
+.pytest_cache/
+*.log

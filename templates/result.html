@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan Result — QCRCL (Day 1 Foundation)</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M19 19h2v2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>QCRCL</strong>
+          <small>QR Risk Detection</small>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="{{ url_for('index') }}">New Scan</a>
+        <a href="#decoded">Decoded Payload</a>
+        <a href="#validation">URL Validation</a>
+        <a href="#indicators">Indicators</a>
+      </nav>
+
+      <span class="phase-pill">Day 1 &bull; Preliminary</span>
+    </div>
+  </header>
+
+  <main class="container page-main">
+    <!-- Top Back Bar -->
+    <div class="result-topbar">
+      <a href="{{ url_for('index') }}" class="back-link">
+        &larr; Scan another QR code
+      </a>
+      <div class="scan-ref">
+        Scan ID: <code>{{ result.scan_id }}</code> &bull; {{ result.timestamp }}
+      </div>
+    </div>
+
+    <!-- Transparent Day 1 Notice Banner -->
+    <div class="alert alert-info" role="note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      <span>
+        <strong>{{ result.risk.engine_label }}:</strong>
+        {{ result.risk.disclaimer }}
+      </span>
+    </div>
+
+    <!-- Summary Hero Card -->
+    <section class="glass-card result-summary-card status-border-{{ result.risk.status_level }}">
+      <div class="summary-main">
+        <div>
+          <span class="status-badge badge-{{ result.risk.status_level }}">
+            {{ result.risk.preliminary_status }}
+          </span>
+          <h1 class="result-title">Preliminary Scan Report</h1>
+          <p class="result-summary-text">{{ result.risk.summary }}</p>
+        </div>
+
+        <div class="summary-stats">
+          <div class="stat-box">
+            <span class="stat-label">Flags Triggered</span>
+            <span class="stat-value">
+              {{ result.risk.flags_triggered }}<small>/{{ result.risk.total_checks }}</small>
+            </span>
+            <span class="stat-sub">Static rules only</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Content Type</span>
+            <span class="stat-value stat-text">{{ result.validation.content_type_label }}</span>
+            <span class="stat-sub">
+              {% if result.validation.is_valid_url %}Valid URL syntax{% else %}Offline classification{% endif %}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <a href="{{ url_for('index') }}" class="btn-primary">Scan Another QR Code</a>
+        <button type="button" id="downloadReportBtn" class="btn-secondary">Download JSON Report</button>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Grid -->
+    <section id="decoded" class="result-grid">
+      <!-- QR Preview Card -->
+      <div class="glass-card info-card">
+        <div class="card-header compact">
+          <h2>Uploaded QR Code</h2>
+        </div>
+
+        <div class="result-preview-box">
+          <img
+            src="{{ result.file_info.preview_url }}"
+            alt="Uploaded QR code image preview"
+          />
+        </div>
+
+        <dl class="kv-list">
+          <div>
+            <dt>Original Filename</dt>
+            <dd>{{ result.file_info.original_name }}</dd>
+          </div>
+          <div>
+            <dt>File Size</dt>
+            <dd>{{ result.file_info.size_kb }} KB</dd>
+          </div>
+          <div>
+            <dt>Image Dimensions</dt>
+            <dd>
+              {% if result.file_info.image_size %}
+                {{ result.file_info.image_size.width }} &times; {{ result.file_info.image_size.height }} px
+              {% else %}
+                Unknown
+              {% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt>Decoder Used</dt>
+            <dd>{{ result.decode.decoder_used }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Decoded Destination Card -->
+      <div class="glass-card info-card">
+        <div class="card-header compact">
+          <h2>Decoded QR Content</h2>
+          <button type="button" id="copyPayloadBtn" class="btn-secondary btn-sm">Copy Text</button>
+        </div>
+
+        <!-- Strictly escaped plain text — NEVER rendered as a clickable link -->
+        <div class="payload-box">
+          <pre id="decodedPayloadText">{{ result.validation.raw_content }}</pre>
+        </div>
+
+        <div class="payload-safety-box">
+          <strong>Safety Protection Active:</strong>
+          This decoded content is displayed as inert plain text only. The application does not
+          automatically visit, resolve, or execute links contained inside a QR code.
+        </div>
+
+        {% if result.decode.multiple_detected %}
+        <div class="sub-block">
+          <h3>Additional QR Payloads Detected ({{ result.decode.all_results | length }} total)</h3>
+          <ul class="extra-payloads">
+            {% for item in result.decode.all_results[1:] %}
+            <li><code>{{ item }}</code></li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if result.validation.warnings %}
+        <div class="sub-block">
+          <h3>Immediate Format Warnings</h3>
+          <ul class="warning-list">
+            {% for warn in result.validation.warnings %}
+            <li>{{ warn }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- URL Validation Card -->
+    <section id="validation" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Basic URL Validation &amp; Format Checks</h2>
+          <p class="card-desc">{{ result.validation.summary }}</p>
+        </div>
+        <span class="status-chip {% if result.validation.is_valid_url %}chip-pass{% else %}info-chip{% endif %}">
+          {% if result.validation.is_valid_url %}
+            Valid URL Syntax
+          {% else %}
+            {{ result.validation.content_type_label }}
+          {% endif %}
+        </span>
+      </div>
+
+      {% if result.validation.components %}
+      <div class="components-grid">
+        {% for key, val in result.validation.components.items() %}
+        <div class="component-tile">
+          <span class="component-key">{{ key }}</span>
+          <span class="component-val">{{ val }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if result.validation.extra_metadata %}
+      <div class="sub-block">
+        <h3>Extracted Metadata</h3>
+        <div class="components-grid compact-grid">
+          {% for key, val in result.validation.extra_metadata.items() %}
+          <div class="component-tile">
+            <span class="component-key">{{ key.replace('_', ' ') }}</span>
+            <span class="component-val">{{ val if val is not none else '(none)' }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="checks-list">
+        {% for check in result.validation.checks %}
+        <div class="check-row">
+          <span class="check-pill pill-{{ check.status }}">{{ check.status | upper }}</span>
+          <div class="check-body">
+            <strong>{{ check.name }}</strong>
+            <p>{{ check.detail }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Preliminary Risk Indicators Card -->
+    <section id="indicators" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Preliminary Placeholder Risk Indicators</h2>
+          <p class="card-desc">
+            Transparent rule-based checks only. No machine learning or live reputation lookup is running in Day 1.
+          </p>
+        </div>
+        <span class="status-chip info-chip">
+          {{ result.risk.high_flags }} High &bull; {{ result.risk.medium_flags }} Med &bull; {{ result.risk.low_flags }} Low
+        </span>
+      </div>
+
+      <div class="indicator-grid">
+        {% for ind in result.risk.indicators %}
+        <article class="indicator-card {% if ind.triggered %}triggered-{{ ind.severity }}{% else %}clear-card{% endif %}">
+          <div class="indicator-top">
+            <strong>{{ ind.name }}</strong>
+            <span class="check-pill {% if ind.triggered %}pill-sev-{{ ind.severity }}{% else %}pill-pass{% endif %}">
+              {% if ind.triggered %}FLAGGED ({{ ind.severity | upper }}){% else %}CLEAR{% endif %}
+            </span>
+          </div>
+          <p>{{ ind.detail }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Future QCRCL Modules Card -->
+    <section class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Planned Future QCRCL Modules</h2>
+          <p class="card-desc">These advanced modules are intentionally deferred until later development phases.</p>
+        </div>
+        <span class="status-chip info-chip">Not Active Yet</span>
+      </div>
+
+      <div class="future-grid">
+        {% for mod in result.risk.future_modules %}
+        <div class="future-tile">
+          <span class="future-dot" aria-hidden="true"></span>
+          <div>
+            <strong>{{ mod.name }}</strong>
+            <small>{{ mod.status }}</small>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 1 Foundation)</span>
+      <span>Preliminary heuristic inspection only &bull; Not a trained AI model</span>
+    </div>
+  </footer>
+
+  <!-- Safely serialized scan JSON for client-side report export -->
+  <script id="scanReportData" type="application/json">{{ result | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
