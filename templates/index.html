@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 1 Foundation)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 2)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 1 &bull; Foundation</span>
+      <span class="phase-pill">Day 2 &bull; URL Analysis</span>
     </div>
   </header>
 
@@ -46,16 +46,16 @@
       <div class="hero-content">
         <div class="eyebrow">
           <span class="dot"></span>
-          Offline Safe Inspection &mdash; No Trained AI Model Active Yet
+          Offline Feature Extraction &amp; Preliminary Risk Scoring &mdash; No Trained AI Model Yet
         </div>
         <h1>
           Context-Route Consistency Learning for
           <span class="gradient-text">Explainable QR Code Risk Detection</span>
         </h1>
         <p class="hero-subtitle">
-          Upload a QR code image to decode its hidden payload, inspect URL syntax offline,
-          and view transparent preliminary placeholder checks &mdash; without automatically
-          opening or contacting the destination.
+          Upload a QR code image to decode its payload, extract basic, security, and domain
+          features offline, and view a provisional rule-based risk score (0&ndash;100) &mdash;
+          without automatically opening or contacting the destination.
         </p>
       </div>
     </section>
@@ -196,11 +196,11 @@
       </div>
     </section>
 
-    <!-- Day 1 Pipeline -->
+    <!-- Current Pipeline -->
     <section id="pipeline" class="section-block">
       <div class="section-heading">
-        <h2>Day 1 Inspection Pipeline</h2>
-        <p>Four clean, modular stages powering the initial foundation.</p>
+        <h2>Day 2 Inspection Pipeline</h2>
+        <p>Modular offline pipeline preserving Day 1 foundations with Day 2 URL analysis.</p>
       </div>
 
       <div class="steps-grid">
@@ -216,13 +216,13 @@
         </article>
         <article class="glass-card step-card">
           <span class="step-num">03</span>
-          <h3>Offline Validation</h3>
-          <p>Classifies URLs, UPI, Wi-Fi, unsafe schemes, or plain text and parses URL syntax with no network calls.</p>
+          <h3>Feature Extraction</h3>
+          <p>Extracts structural, security, and domain features offline using <code>tldextract</code> PSL parsing and brand checks.</p>
         </article>
         <article class="glass-card step-card">
           <span class="step-num">04</span>
-          <h3>Placeholder Checks</h3>
-          <p>Flags basic static indicators (HTTP, raw IP, <code>@</code> trick, shorteners). Not a trained AI model.</p>
+          <h3>Preliminary Scoring</h3>
+          <p>Computes a provisional 0&ndash;100 rule-based score with explanations and uncertainty notes. Not trained AI.</p>
         </article>
       </div>
     </section>
@@ -236,16 +236,23 @@
 
       <div class="glass-card roadmap-card">
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 1</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 1</span>
           <div>
             <h3>Foundation &amp; Initial QR Scanner</h3>
-            <p>Project structure, Flask backend, responsive UI, image upload, OpenCV QR decoding, URL syntax validation, and rule-based placeholder indicators.</p>
+            <p>Project structure, Flask backend, responsive UI, image upload, OpenCV QR decoding, and offline URL syntax validation.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 2</span>
+          <div>
+            <h3>URL Feature Extraction &amp; Preliminary Risk Analysis</h3>
+            <p>Basic, security, and domain feature extraction (<code>tldextract</code> PSL + brand impersonation heuristics) with provisional 0&ndash;100 rule-based scoring.</p>
           </div>
         </div>
         <div class="roadmap-item">
           <span class="roadmap-badge badge-planned">Planned</span>
           <div>
-            <h3>URL Phishing Detection &amp; Destination Analysis</h3>
+            <h3>ML Phishing Detection &amp; Destination Analysis</h3>
             <p>Trained ML/AI classification models, redirect chain inspection, domain identity checks, and destination webpage content analysis.</p>
           </div>
         </div>
@@ -271,8 +278,9 @@
           machine learning or novelty modules are introduced.
         </p>
         <div class="disclaimer-box">
-          <strong>Day 1 Transparency Notice:</strong> This build does <em>not</em> include a trained AI model,
-          does <em>not</em> fetch external websites, and does <em>not</em> display fabricated accuracy metrics.
+          <strong>Day 2 Transparency Notice:</strong> Risk scores (0&ndash;100) use provisional static rules only.
+          This build does <em>not</em> include the final trained QCRCL AI model, does <em>not</em> fetch external websites,
+          and does <em>not</em> display fabricated accuracy metrics.
         </div>
       </div>
     </section>
@@ -280,8 +288,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 1 Foundation)</span>
-      <span>Built with Python, Flask, OpenCV &amp; HTML5/CSS3/JS</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 2 &bull; Offline URL Analysis)</span>
+      <span>Built with Python, Flask, OpenCV, tldextract &amp; HTML5/CSS3/JS</span>
     </div>
   </footer>
 

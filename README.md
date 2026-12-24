@@ -1,7 +1,7 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 1 — Foundation & Initial Setup**
-> No trained AI/ML model is active in this phase. Risk indicators are basic static placeholder rules only.
+> **Phase Status:** **Day 2 — URL Feature Extraction & Preliminary Security Analysis**
+> No trained AI/ML model is active yet. Risk scores (0–100) use provisional static rules only.
 
 ---
 
@@ -11,17 +11,14 @@ Malicious QR codes can redirect users to phishing websites, fraudulent payment p
 
 The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR code risks by learning the consistency between a QR code's **surrounding visual/text context** and its **actual destination route**, with explainable scoring.
 
-**Day 1** intentionally builds only the clean, secure, modular foundation:
+### Completed Phases
 
-1. Clean project directory structure
-2. Python Flask backend with security headers and error handling
-3. Modern responsive dark cybersecurity frontend (glassmorphism UI)
-4. Drag-and-drop QR image upload with live preview
-5. Offline QR decoding via OpenCV (`cv2.QRCodeDetector`, optional `pyzbar` fallback)
-6. Offline URL syntax validation & payload classification (URL, UPI, Wi-Fi, mailto, tel, SMS, unsafe schemes, plain text)
-7. Preliminary rule-based indicator checks (clearly labeled as a placeholder, **not** an AI model)
-8. Safe result display (decoded URLs are rendered as inert plain text and never opened automatically)
-9. Automated Day 1 test suite
+- **Day 1 — Foundation:** Flask web app, secure QR image upload, OpenCV QR decoding, offline content validation, dark cybersecurity UI, and baseline tests.
+- **Day 2 — URL Feature Extraction & Preliminary Analysis:**
+  - Offline URL feature extraction module (`modules/url_feature_extractor.py`) using Python stdlib + `tldextract` (bundled Public Suffix List snapshot, zero network access)
+  - Rule-based preliminary risk scoring module (`modules/url_analyzer.py`) producing a **0–100** provisional score, risk classification, weighted indicator explanations, and honest uncertainty notes
+  - Dashboard integration showing domain hierarchy, basic structural metrics with visual bars, security flags, keyword chips, score meter, and detailed reasons
+  - Automated Day 2 unit & integration test suite (`tests/test_day2.py`)
 
 ---
 
@@ -30,90 +27,96 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
 ```text
 qr_risk_detection/
 │
-├── app.py                  # Flask application, routes, secure upload pipeline & error handlers
-├── requirements.txt        # Python dependencies
-├── README.md               # Setup and usage instructions
-├── .gitignore              # Ignores venv, caches, and temporary uploads
+├── app.py                        # Flask application, routes, upload security & full pipeline
+├── requirements.txt              # Python dependencies
+├── README.md                     # Documentation & setup instructions
+├── .gitignore
 │
 ├── modules/
 │   ├── __init__.py
-│   ├── qr_decoder.py       # OpenCV multi-pass QR decoder (optional pyzbar fallback)
-│   ├── url_validator.py    # Offline URL syntax validator & content classifier
-│   └── risk_analyzer.py    # Day 1 rule-based placeholder indicators (NOT AI/ML)
+│   ├── qr_decoder.py             # OpenCV multi-pass QR decoder (optional pyzbar fallback)
+│   ├── url_validator.py          # Offline content classifier & syntax validator (Day 1)
+│   ├── risk_analyzer.py          # Day 1 baseline indicator checks (preserved)
+│   ├── url_feature_extractor.py  # Day 2 offline URL & domain feature extractor (tldextract)
+│   └── url_analyzer.py           # Day 2 provisional 0–100 rule-based risk scorer
 │
 ├── templates/
-│   ├── index.html          # Main QR upload dashboard
-│   └── result.html         # Preliminary scan report page
+│   ├── index.html                # Main QR upload dashboard
+│   └── result.html               # Preliminary security report with Day 2 visualizations
 │
 ├── static/
-│   ├── css/
-│   │   └── style.css       # Dark cybersecurity theme & responsive layout
-│   ├── js/
-│   │   └── script.js       # Drag-and-drop upload, preview, validation, copy & JSON export
+│   ├── css/style.css             # Dark navy glassmorphism theme + Day 2 score/feature styles
+│   ├── js/script.js              # Drag-and-drop upload, preview, copy & JSON report export
 │   └── images/
 │
-├── uploads/                # Temporary server-side image storage (gitignored)
+├── uploads/                      # Temporary server-side image storage (gitignored)
 │
 └── tests/
     ├── __init__.py
-    └── test_day1.py        # Unit & integration tests for Day 1
+    ├── test_day1.py              # 20 Day 1 unit & integration tests
+    └── test_day2.py              # 15 Day 2 feature extraction, scoring & integration tests
 ```
+
+---
+
+## How URL Feature Extraction Works (`modules/url_feature_extractor.py`)
+
+All extraction runs strictly **offline** (no HTTP requests, no DNS lookups, no page downloads).
+
+1. **Basic URL Features:** URL length, domain length, subdomain count, dots in hostname, hyphens in hostname, digits in URL, special characters (non-alphanumeric count), path segment count, query parameter count, and fragment presence (`#`).
+2. **Security-Related Features:** HTTPS usage, IPv4/IPv6 literal host detection, `@` symbol detection (distinguishing authority trick vs path/query), suspicious percent-encoding (double encoding `%25XX`, `%00`, `%2F`, `%40`, excessive `%XX`), punycode (`xn--`), complex domain patterns (long hostname/label, `--`, high digit ratio, Shannon entropy), non-standard ports, URL shorteners, double slash (`//`) in path, and sensitive credential/payment keywords.
+3. **Domain Features (`tldextract` offline PSL):** Accurately separates `subdomain`, `registered_domain`, and `public_suffix` (handles multi-part suffixes such as `.co.uk`, `.edu.in`, `.gov.in`). Includes basic brand impersonation heuristics (subdomain brand abuse, compound registered domain, homoglyph/leetspeak normalization, and `SequenceMatcher` similarity) while skipping exact official brand domains to reduce false positives.
+
+---
+
+## How the Preliminary Risk Score Is Calculated (`modules/url_analyzer.py`)
+
+The analyzer assigns additive, transparent rule weights capped to **`0–100`**:
+
+| Provisional Range | Classification |
+| :--- | :--- |
+| `0–29` | Low Risk |
+| `30–59` | Moderate Risk |
+| `60–79` | High Risk |
+| `80–100` | Critical Risk |
+
+*Note:* Individual mild signals (e.g., plain HTTP alone = `+12`, excessive subdomains alone = `+12`, non-standard port alone = `+12`, single keyword like `/login` = `+8`, very long URL alone = `+14`) stay in **Low Risk** so normal unusual URLs are not falsely flagged as malicious. Higher-risk signals (such as `@` in authority = `+28`, raw IP host = `+22`, brand homoglyph/typosquatting = `+32`, punycode = `+20`, unsafe `javascript:`/`data:` scheme = `85`) raise the score accordingly.
+
+> **Important:** These thresholds are **provisional** and have **not** been scientifically validated on a labeled dataset. A **Low Risk** score does **not** guarantee that a URL is safe.
 
 ---
 
 ## Setup & Installation (Windows PowerShell)
 
-1. Navigate into the project directory:
+```powershell
+cd "c:\Users\caldw\OneDrive\Desktop\Mini Project\qr_risk_detection"
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
 
-   ```powershell
-   cd "qr_risk_detection"
-   ```
+Without a virtual environment:
 
-2. *(Recommended)* Create and activate a virtual environment:
+```powershell
+py -m pip install -r requirements.txt
+```
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   ```
-
-3. Install required packages:
-
-   ```powershell
-   pip install -r requirements.txt
-   ```
-
-   *(If you are not using a virtual environment, run `py -m pip install -r requirements.txt`.)*
-
-> **Note on `pyzbar` (optional):** OpenCV's built-in `QRCodeDetector` works out of the box on Windows without external binaries. `pyzbar` is left commented in `requirements.txt` because it requires `libzbar` / Visual C++ Redistributable on Windows. If you install it later, `modules/qr_decoder.py` automatically detects and enables it as a fallback.
+*(Note: `pyzbar` is optional and left commented in `requirements.txt` because it requires `libzbar` / Visual C++ Redistributable on Windows. OpenCV works out of the box.)*
 
 ---
 
 ## Running the Application
 
-Start the local Flask development server:
-
 ```powershell
+cd "c:\Users\caldw\OneDrive\Desktop\Mini Project\qr_risk_detection"
 py app.py
 ```
 
-*(Or `python app.py` if your virtual environment is active.)*
-
-Then open your browser at:
-
-```text
-http://127.0.0.1:5000
-```
-
-To enable Flask debug reloader during development:
-
-```powershell
-$env:FLASK_DEBUG="1"
-py app.py
-```
+Open **`http://127.0.0.1:5000`** in your browser.
 
 ---
 
-## Running the Day 1 Tests
+## Running All Tests
 
 ```powershell
 py -m unittest discover -s tests -v
@@ -121,39 +124,35 @@ py -m unittest discover -s tests -v
 
 ---
 
-## API Endpoints (Day 1)
+## API Endpoints
 
 | Method | Route | Description |
 | :--- | :--- | :--- |
 | `GET` | `/` | Main QR scanner dashboard |
 | `POST` | `/scan` | Upload QR image (`qr_image`) and render `result.html` |
-| `POST` | `/api/scan` | Upload QR image (`qr_image`) and receive JSON response |
+| `POST` | `/api/scan` | Upload QR image (`qr_image`) and receive JSON (`decode`, `validation`, `risk`, `features`, `analysis`) |
 | `GET` | `/uploads/<filename>` | Safely serve generated preview images |
 | `GET` | `/health` | Health check (`ai_model_loaded: false`) |
 
 ---
 
-## Security Practices Implemented
+## Current Limitations (Day 2)
 
-- Upload extension whitelist (`PNG`, `JPG`, `JPEG`, `WEBP`, `BMP`, `GIF`)
-- Actual image byte verification using Pillow (`Image.verify()`)
-- Maximum upload size limit (`5 MB`) with HTTP `413` handling
-- Randomized UUID filenames using `werkzeug.utils.secure_filename`
-- Strict filename regex check on `/uploads/<filename>` to block path traversal
-- Baseline response headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`
-- **No automatic redirects or HTTP fetches** of decoded QR URLs
-- Decoded payloads rendered strictly as escaped plain text (never clickable `<a>` links or raw HTML)
+- **No trained AI/ML model yet:** Scoring relies purely on hand-crafted provisional rules.
+- **Strictly offline:** Does not inspect live destination HTML, SSL certificates, DNS records, or domain age.
+- **No redirect expansion:** Shortened URLs (e.g., `bit.ly`) cannot be resolved yet.
+- **No visual/OCR context analysis:** Cannot yet compare surrounding poster/label text with the destination route (QCRCL novelty).
+- **Basic brand list:** Impersonation checks cover a curated static list of major brands only.
+- **No database/history:** Scans are not persisted across sessions.
 
 ---
 
 ## Planned Future Phases (Not Implemented Yet)
 
-- Trained ML/AI URL phishing detection
-- Destination website content analysis
-- Domain identity & reputation checks
-- Redirect chain inspection
-- OCR and surrounding QR context extraction
-- Context-route consistency learning (QCRCL novelty)
-- Mismatch sample generation
-- Explainable AI risk scoring
-- Model evaluation & benchmarking
+- Redirect chain inspection and domain identity/reputation analysis
+- Destination website content & behavior inspection
+- Trained ML/AI URL phishing classifier
+- OCR & surrounding QR visual context extraction
+- Artificial mismatch sample generation
+- **Context-Route Consistency Learning (QCRCL)** & explainable AI scoring
+- Benchmark evaluation and research validation

@@ -1,7 +1,9 @@
-"""QCRCL Day 1 backend modules.
+"""QCRCL backend modules (Day 1 & Day 2).
 
 Modules:
     qr_decoder: Decode QR codes from uploaded images using OpenCV (optional pyzbar fallback).
-    url_validator: Safely parse and validate decoded QR content without making network requests.
-    risk_analyzer: Preliminary rule-based indicator checks (NOT a trained AI/ML model).
+    url_validator: Safely parse and classify decoded QR content without making network requests.
+    risk_analyzer: Day 1 baseline indicator checks (preserved for compatibility).
+    url_feature_extractor: Day 2 offline URL feature extraction (basic, security, domain + PSL).
+    url_analyzer: Day 2 preliminary rule-based risk scoring (0-100, provisional thresholds).
 """

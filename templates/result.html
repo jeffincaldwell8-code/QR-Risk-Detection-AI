@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 1 Foundation)</title>
+  <title>Scan Result — QCRCL (Day 2 URL Analysis)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -32,11 +32,14 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="{{ url_for('index') }}">New Scan</a>
         <a href="#decoded">Decoded Payload</a>
-        <a href="#validation">URL Validation</a>
+        {% if result.features %}
+        <a href="#features">URL Features</a>
+        {% endif %}
         <a href="#indicators">Indicators</a>
+        <a href="#validation">Validation</a>
       </nav>
 
-      <span class="phase-pill">Day 1 &bull; Preliminary</span>
+      <span class="phase-pill">Day 2 &bull; Preliminary</span>
     </div>
   </header>
 
@@ -51,7 +54,7 @@
       </div>
     </div>
 
-    <!-- Transparent Day 1 Notice Banner -->
+    <!-- Transparent Preliminary Notice Banner -->
     <div class="alert alert-info" role="note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="12" cy="12" r="10" />
@@ -59,30 +62,62 @@
         <line x1="12" y1="8" x2="12.01" y2="8" />
       </svg>
       <span>
-        <strong>{{ result.risk.engine_label }}:</strong>
-        {{ result.risk.disclaimer }}
+        <strong>{{ result.analysis.engine_label }} (No AI Model Active):</strong>
+        {{ result.analysis.disclaimer }}
       </span>
     </div>
 
-    <!-- Summary Hero Card -->
-    <section class="glass-card result-summary-card status-border-{{ result.risk.status_level }}">
+    <!-- Summary Hero Card (Day 2 Risk Score + Classification) -->
+    <section class="glass-card result-summary-card status-border-{{ result.analysis.risk_level }}">
       <div class="summary-main">
-        <div>
-          <span class="status-badge badge-{{ result.risk.status_level }}">
-            {{ result.risk.preliminary_status }}
-          </span>
-          <h1 class="result-title">Preliminary Scan Report</h1>
-          <p class="result-summary-text">{{ result.risk.summary }}</p>
+        <div class="summary-copy">
+          <div class="badge-row">
+            <span class="status-badge badge-{{ result.analysis.risk_level }}">
+              {{ result.analysis.classification }}
+            </span>
+            <span class="baseline-note">
+              Baseline check: {{ result.risk.preliminary_status }}
+            </span>
+          </div>
+          <h1 class="result-title">Preliminary Security Report</h1>
+          <p class="result-summary-text">
+            {% if result.analysis.reasons %}
+              {{ result.analysis.reasons[0] }}
+            {% else %}
+              {{ result.validation.summary }}
+            {% endif %}
+          </p>
+
+          {% if result.analysis.is_url_scored and result.analysis.risk_score is not none %}
+          <!-- Provisional Score Progress Bar -->
+          <div class="score-meter-wrap" aria-label="Preliminary risk score meter">
+            <div class="score-meter-labels">
+              <span>0 (Low)</span>
+              <span>30 (Moderate)</span>
+              <span>60 (High)</span>
+              <span>80&ndash;100 (Critical)</span>
+            </div>
+            <div class="score-meter-track">
+              <div
+                class="score-meter-fill fill-{{ result.analysis.risk_level }}"
+                style="width: {{ result.analysis.risk_score }}%;"
+              ></div>
+            </div>
+            <small class="meter-caption">{{ result.analysis.thresholds_note }}</small>
+          </div>
+          {% endif %}
         </div>
 
         <div class="summary-stats">
-          <div class="stat-box">
-            <span class="stat-label">Flags Triggered</span>
-            <span class="stat-value">
-              {{ result.risk.flags_triggered }}<small>/{{ result.risk.total_checks }}</small>
+          {% if result.analysis.is_url_scored and result.analysis.risk_score is not none %}
+          <div class="stat-box score-stat-box">
+            <span class="stat-label">Preliminary Risk Score</span>
+            <span class="stat-value score-num-{{ result.analysis.risk_level }}">
+              {{ result.analysis.risk_score }}<small>/100</small>
             </span>
-            <span class="stat-sub">Static rules only</span>
+            <span class="stat-sub">Provisional rules only</span>
           </div>
+          {% endif %}
           <div class="stat-box">
             <span class="stat-label">Content Type</span>
             <span class="stat-value stat-text">{{ result.validation.content_type_label }}</span>
@@ -90,7 +125,20 @@
               {% if result.validation.is_valid_url %}Valid URL syntax{% else %}Offline classification{% endif %}
             </span>
           </div>
+          <div class="stat-box">
+            <span class="stat-label">Indicators Triggered</span>
+            <span class="stat-value">
+              {{ result.analysis.indicator_count }}
+            </span>
+            <span class="stat-sub">Day 2 heuristic rules</span>
+          </div>
         </div>
+      </div>
+
+      <!-- Confidence / Uncertainty Strip -->
+      <div class="confidence-strip">
+        <strong>Assessment Confidence / Uncertainty: {{ result.analysis.confidence.level }}</strong>
+        <p>{{ result.analysis.confidence.reason }}</p>
       </div>
 
       <div class="result-actions">
@@ -155,7 +203,7 @@
         <div class="payload-safety-box">
           <strong>Safety Protection Active:</strong>
           This decoded content is displayed as inert plain text only. The application does not
-          automatically visit, resolve, or execute links contained inside a QR code.
+          automatically visit, download, resolve, or execute links contained inside a QR code.
         </div>
 
         {% if result.decode.multiple_detected %}
@@ -182,11 +230,221 @@
       </div>
     </section>
 
-    <!-- URL Validation Card -->
+    <!-- Day 2: Extracted URL Features Section -->
+    {% if result.features and result.features.basic_features %}
+    {% set bf = result.features.basic_features %}
+    {% set sf = result.features.security_features %}
+    {% set df = result.features.domain_features %}
+    <section id="features" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>URL Feature Extraction Summary</h2>
+          <p class="card-desc">
+            Real offline features extracted via Python stdlib &amp; <code>{{ df.tld_library }}</code>.
+          </p>
+        </div>
+        <span class="status-chip info-chip">
+          {% if sf.uses_https %}HTTPS{% else %}{{ (sf.scheme or 'No Scheme') | upper }}{% endif %}
+        </span>
+      </div>
+
+      <!-- Domain Hierarchy Strip -->
+      <div class="domain-strip">
+        <div class="domain-pill">
+          <span class="component-key">Subdomain</span>
+          <span class="component-val">{{ df.subdomain or '(none)' }}</span>
+        </div>
+        <div class="domain-pill highlight-domain">
+          <span class="component-key">Registered Domain</span>
+          <span class="component-val">{{ df.registered_domain or '(unavailable)' }}</span>
+        </div>
+        <div class="domain-pill">
+          <span class="component-key">Public Suffix</span>
+          <span class="component-val">{{ df.public_suffix or '(none)' }}</span>
+        </div>
+        <div class="domain-pill">
+          <span class="component-key">Domain Entropy</span>
+          <span class="component-val">{{ sf.domain_entropy }} bits/char</span>
+        </div>
+      </div>
+
+      <!-- Basic Structural Metrics Grid -->
+      <h3 class="subsection-title">Basic Structural Features</h3>
+      <div class="feature-metrics-grid">
+        <div class="metric-tile">
+          <span class="metric-label">URL Length</span>
+          <strong class="metric-value">{{ bf.url_length }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.url_length / 220) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Domain Length</span>
+          <strong class="metric-value">{{ bf.domain_length }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.domain_length / 60) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Subdomains</span>
+          <strong class="metric-value">{{ bf.subdomain_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.subdomain_count / 6) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Dots in Host</span>
+          <strong class="metric-value">{{ bf.dot_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.dot_count / 8) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Hyphens (Host)</span>
+          <strong class="metric-value">{{ bf.hyphen_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.hyphen_count / 6) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Digits (URL)</span>
+          <strong class="metric-value">{{ bf.digit_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.digit_count / 30) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Special Chars</span>
+          <strong class="metric-value">{{ bf.special_char_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.special_char_count / 40) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Path Segments</span>
+          <strong class="metric-value">{{ bf.path_segment_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.path_segment_count / 8) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Query Params</span>
+          <strong class="metric-value">{{ bf.query_param_count }}</strong>
+          <div class="mini-bar">
+            <span style="width: {{ [((bf.query_param_count / 8) * 100) | round | int, 100] | min }}%;"></span>
+          </div>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Fragment (#)</span>
+          <strong class="metric-value">{{ 'Yes' if bf.has_fragment else 'No' }}</strong>
+          <span class="metric-sub">{{ 'Present' if bf.has_fragment else 'Absent' }}</span>
+        </div>
+      </div>
+
+      <!-- Security-Related Flags Grid -->
+      <h3 class="subsection-title">Security-Related Feature Flags</h3>
+      <div class="security-flags-grid">
+        <div class="sec-flag {% if sf.uses_https %}flag-good{% else %}flag-warn{% endif %}">
+          <span>HTTPS Protocol</span>
+          <strong>{{ 'Yes' if sf.uses_https else 'No' }}</strong>
+        </div>
+        <div class="sec-flag {% if sf.is_ip_address %}flag-warn{% else %}flag-good{% endif %}">
+          <span>IP Address Host</span>
+          <strong>{% if sf.is_ip_address %}Yes ({{ sf.ip_version }}){% else %}No{% endif %}</strong>
+        </div>
+        <div class="sec-flag {% if sf.at_in_authority %}flag-bad{% elif sf.has_at_symbol %}flag-warn{% else %}flag-good{% endif %}">
+          <span>'@' Symbol</span>
+          <strong>{% if sf.at_in_authority %}In Authority{% elif sf.has_at_symbol %}In Path/Query{% else %}No{% endif %}</strong>
+        </div>
+        <div class="sec-flag {% if sf.has_suspicious_encoding %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Suspicious Encoding</span>
+          <strong>{% if sf.has_suspicious_encoding %}Yes ({{ sf.percent_encoded_count }}){% else %}No{% endif %}</strong>
+        </div>
+        <div class="sec-flag {% if sf.is_punycode %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Punycode (IDN)</span>
+          <strong>{{ 'Yes' if sf.is_punycode else 'No' }}</strong>
+        </div>
+        <div class="sec-flag {% if sf.has_suspicious_domain_pattern %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Complex Domain Pattern</span>
+          <strong>{{ 'Flagged' if sf.has_suspicious_domain_pattern else 'Normal' }}</strong>
+        </div>
+        <div class="sec-flag {% if sf.uses_non_standard_port %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Non-Standard Port</span>
+          <strong>{% if sf.uses_non_standard_port %}Port {{ sf.port }}{% else %}No{% endif %}</strong>
+        </div>
+        <div class="sec-flag {% if sf.is_shortener %}flag-warn{% else %}flag-good{% endif %}">
+          <span>URL Shortener</span>
+          <strong>{{ 'Yes' if sf.is_shortener else 'No' }}</strong>
+        </div>
+        <div class="sec-flag {% if df.brand_impersonation.detected %}flag-bad{% else %}flag-good{% endif %}">
+          <span>Brand Impersonation</span>
+          <strong>{{ 'Possible Match' if df.brand_impersonation.detected else 'None Matched' }}</strong>
+        </div>
+      </div>
+
+      {% if sf.suspicious_keywords %}
+      <div class="sub-block">
+        <h3>Matched Sensitive Keywords ({{ sf.keyword_count }})</h3>
+        <div class="keyword-chips">
+          {% for kw in sf.suspicious_keywords %}
+          <span class="kw-chip">{{ kw }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <!-- Day 2: Weighted Risk Indicators & Reasons -->
+    <section id="indicators" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Detected Security Indicators &amp; Reasons</h2>
+          <p class="card-desc">
+            Each indicator contributes provisional points toward the 0&ndash;100 heuristic score.
+          </p>
+        </div>
+        <span class="status-chip info-chip">
+          {{ result.analysis.indicator_count }} Triggered
+        </span>
+      </div>
+
+      {% if result.analysis.indicators %}
+      <div class="indicator-grid">
+        {% for ind in result.analysis.indicators %}
+        <article class="indicator-card triggered-{{ 'high' if ind.severity in ('high', 'critical') else ('medium' if ind.severity == 'moderate' else 'low') }}">
+          <div class="indicator-top">
+            <div>
+              <strong>{{ ind.name }}</strong>
+              <span class="ind-cat">{{ ind.category }}</span>
+            </div>
+            <div class="ind-pills">
+              {% if result.analysis.is_url_scored %}
+              <span class="point-pill">+{{ ind.points }} pts</span>
+              {% endif %}
+              <span class="check-pill pill-sev-{{ ind.severity }}">
+                {{ ind.severity | upper }}
+              </span>
+            </div>
+          </div>
+          <p>{{ ind.explanation }}</p>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-indicators">
+        {% for reason in result.analysis.reasons %}
+        <p>{{ reason }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Offline URL Validation Checks (Day 1 preserved) -->
     <section id="validation" class="glass-card section-card">
       <div class="card-header compact">
         <div>
-          <h2>Basic URL Validation &amp; Format Checks</h2>
+          <h2>Offline URL Validation &amp; Parsed Components</h2>
           <p class="card-desc">{{ result.validation.summary }}</p>
         </div>
         <span class="status-chip {% if result.validation.is_valid_url %}chip-pass{% else %}info-chip{% endif %}">
@@ -209,20 +467,6 @@
       </div>
       {% endif %}
 
-      {% if result.validation.extra_metadata %}
-      <div class="sub-block">
-        <h3>Extracted Metadata</h3>
-        <div class="components-grid compact-grid">
-          {% for key, val in result.validation.extra_metadata.items() %}
-          <div class="component-tile">
-            <span class="component-key">{{ key.replace('_', ' ') }}</span>
-            <span class="component-val">{{ val if val is not none else '(none)' }}</span>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-      {% endif %}
-
       <div class="checks-list">
         {% for check in result.validation.checks %}
         <div class="check-row">
@@ -236,47 +480,18 @@
       </div>
     </section>
 
-    <!-- Preliminary Risk Indicators Card -->
-    <section id="indicators" class="glass-card section-card">
-      <div class="card-header compact">
-        <div>
-          <h2>Preliminary Placeholder Risk Indicators</h2>
-          <p class="card-desc">
-            Transparent rule-based checks only. No machine learning or live reputation lookup is running in Day 1.
-          </p>
-        </div>
-        <span class="status-chip info-chip">
-          {{ result.risk.high_flags }} High &bull; {{ result.risk.medium_flags }} Med &bull; {{ result.risk.low_flags }} Low
-        </span>
-      </div>
-
-      <div class="indicator-grid">
-        {% for ind in result.risk.indicators %}
-        <article class="indicator-card {% if ind.triggered %}triggered-{{ ind.severity }}{% else %}clear-card{% endif %}">
-          <div class="indicator-top">
-            <strong>{{ ind.name }}</strong>
-            <span class="check-pill {% if ind.triggered %}pill-sev-{{ ind.severity }}{% else %}pill-pass{% endif %}">
-              {% if ind.triggered %}FLAGGED ({{ ind.severity | upper }}){% else %}CLEAR{% endif %}
-            </span>
-          </div>
-          <p>{{ ind.detail }}</p>
-        </article>
-        {% endfor %}
-      </div>
-    </section>
-
     <!-- Future QCRCL Modules Card -->
     <section class="glass-card section-card">
       <div class="card-header compact">
         <div>
           <h2>Planned Future QCRCL Modules</h2>
-          <p class="card-desc">These advanced modules are intentionally deferred until later development phases.</p>
+          <p class="card-desc">Advanced research modules intentionally deferred to upcoming development phases.</p>
         </div>
         <span class="status-chip info-chip">Not Active Yet</span>
       </div>
 
       <div class="future-grid">
-        {% for mod in result.risk.future_modules %}
+        {% for mod in result.analysis.future_modules %}
         <div class="future-tile">
           <span class="future-dot" aria-hidden="true"></span>
           <div>
@@ -291,8 +506,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 1 Foundation)</span>
-      <span>Preliminary heuristic inspection only &bull; Not a trained AI model</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 2 &bull; URL Analysis)</span>
+      <span>Provisional rule-based scoring only &bull; Not a trained AI model</span>
     </div>
   </footer>
 

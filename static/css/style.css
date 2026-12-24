@@ -1246,6 +1246,325 @@ body {
   flex-wrap: wrap;
 }
 
+/* =========================================================================
+   Day 2 — Risk Score Meter, Feature Metrics & Domain Analysis
+   ========================================================================= */
+.badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.badge-row .status-badge {
+  margin-bottom: 0;
+}
+
+.baseline-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.summary-copy {
+  flex: 1;
+  min-width: 280px;
+}
+
+.status-border-moderate {
+  border-left-color: var(--status-warn);
+}
+
+.status-border-critical {
+  border-left-color: #ef4444;
+}
+
+.badge-moderate {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
+.badge-critical {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.18);
+  border: 1px solid rgba(239, 68, 68, 0.48);
+}
+
+.score-stat-box {
+  border-color: rgba(56, 189, 248, 0.32);
+}
+
+.score-num-low { color: #6ee7b7; }
+.score-num-moderate { color: #fcd34d; }
+.score-num-high { color: #fda4af; }
+.score-num-critical { color: #f87171; }
+
+.score-meter-wrap {
+  margin-top: 1.15rem;
+  max-width: 560px;
+}
+
+.score-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+}
+
+.score-meter-track {
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.score-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s ease;
+}
+
+.fill-low {
+  background: linear-gradient(90deg, #059669, #34d399);
+}
+
+.fill-moderate {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.fill-high {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+}
+
+.fill-critical {
+  background: linear-gradient(90deg, #b91c1c, #ef4444);
+}
+
+.meter-caption {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.confidence-strip {
+  margin-top: 1.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 18, 32, 0.62);
+  border: 1px solid var(--border-subtle);
+}
+
+.confidence-strip strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--accent-sky);
+}
+
+.confidence-strip p {
+  margin: 0.25rem 0 0;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+.domain-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.2rem;
+}
+
+.domain-pill {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 18, 32, 0.68);
+  border: 1px solid var(--border-subtle);
+}
+
+.domain-pill.highlight-domain {
+  border-color: rgba(34, 211, 238, 0.38);
+  background: rgba(14, 116, 144, 0.14);
+}
+
+.subsection-title {
+  margin: 1.15rem 0 0.7rem;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.feature-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.75rem;
+}
+
+.metric-tile {
+  padding: 0.82rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 18, 32, 0.65);
+  border: 1px solid var(--border-subtle);
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.metric-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.28rem;
+  color: var(--text-primary);
+  margin: 0.2rem 0 0.45rem;
+}
+
+.metric-sub {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.mini-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+}
+
+.mini-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+  border-radius: 999px;
+}
+
+.security-flags-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.7rem;
+}
+
+.sec-flag {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.68rem 0.88rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  border: 1px solid var(--border-subtle);
+  background: rgba(11, 18, 32, 0.6);
+}
+
+.sec-flag span {
+  color: var(--text-secondary);
+}
+
+.sec-flag.flag-good strong { color: #6ee7b7; }
+.sec-flag.flag-warn {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.08);
+}
+.sec-flag.flag-warn strong { color: #fcd34d; }
+.sec-flag.flag-bad {
+  border-color: rgba(244, 63, 94, 0.42);
+  background: rgba(244, 63, 94, 0.1);
+}
+.sec-flag.flag-bad strong { color: #fda4af; }
+
+.keyword-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.kw-chip {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.ind-cat {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.ind-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.point-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  padding: 0.22rem 0.5rem;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.pill-sev-moderate {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.pill-sev-critical {
+  color: #fecaca;
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.48);
+}
+
+.empty-indicators {
+  padding: 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(11, 18, 32, 0.58);
+  border: 1px dashed rgba(148, 163, 184, 0.25);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.empty-indicators p {
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .domain-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .feature-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .security-flags-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .domain-strip,
+  .security-flags-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .upload-grid,

@@ -32,6 +32,8 @@ from werkzeug.utils import secure_filename
 
 from modules.qr_decoder import decode_qr_image
 from modules.risk_analyzer import analyze_preliminary_risk
+from modules.url_analyzer import analyze_url_risk
+from modules.url_feature_extractor import extract_url_features
 from modules.url_validator import validate_qr_content
 
 # ---------------------------------------------------------------------------
@@ -138,7 +140,10 @@ def _save_validated_upload(file_storage) -> Tuple[Optional[Path], Optional[str],
 
 
 def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optional[str], int]:
-    """Execute the full Day 1 upload -> decode -> validate -> preliminary check pipeline.
+    """Execute the full upload -> decode -> validate -> feature extract -> analyze pipeline.
+
+    Preserves Day 1 output keys (``decode``, ``validation``, ``risk``) and adds
+    Day 2 keys (``features``, ``analysis``) cleanly.
 
     Returns:
         Tuple of (result_dict, error_message, http_status_code).
@@ -157,6 +162,15 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
     validation_result = validate_qr_content(decoded_text)
     risk_result = analyze_preliminary_risk(validation_result)
 
+    # Day 2: Extract URL features and run rule-based risk scoring for URL/malformed-URL payloads.
+    url_features = None
+    content_type = str(validation_result.get("content_type", ""))
+    if validation_result.get("is_http_https", False) or content_type == "malformed_url":
+        target_for_features = str(validation_result.get("raw_content", decoded_text))
+        url_features = extract_url_features(target_for_features)
+
+    analysis_result = analyze_url_risk(validation_result, url_features)
+
     file_size_kb = round(saved_path.stat().st_size / 1024, 1)
     scan_timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
@@ -173,6 +187,8 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
         "decode": decode_result,
         "validation": validation_result,
         "risk": risk_result,
+        "features": url_features,
+        "analysis": analysis_result,
     }
     return payload, None, 200
 
@@ -242,7 +258,7 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 1 Foundation",
+            "phase": "Day 2 — URL Feature Extraction & Preliminary Risk Analysis",
             "ai_model_loaded": False,
         }
     )
