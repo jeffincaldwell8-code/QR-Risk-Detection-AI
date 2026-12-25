@@ -5,5 +5,10 @@ numpy>=2.0.0
 Pillow>=10.4.0
 qrcode>=8.0
 tldextract>=5.1.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+matplotlib>=3.9.0
+seaborn>=0.13.0
+requests>=2.31.0
 # Optional fallback QR decoder (requires native libzbar binary on Windows):
 # pyzbar>=0.1.9

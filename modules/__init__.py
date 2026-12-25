@@ -1,4 +1,4 @@
-"""QCRCL backend modules (Day 1 & Day 2).
+"""QCRCL backend modules (Day 1, Day 2 & Day 3).
 
 Modules:
     qr_decoder: Decode QR codes from uploaded images using OpenCV (optional pyzbar fallback).
@@ -6,4 +6,6 @@ Modules:
     risk_analyzer: Day 1 baseline indicator checks (preserved for compatibility).
     url_feature_extractor: Day 2 offline URL feature extraction (basic, security, domain + PSL).
     url_analyzer: Day 2 preliminary rule-based risk scoring (0-100, provisional thresholds).
+    dataset_preprocessor: Day 3 CSV cleaning, label verification, feature extraction & splitting.
+    dataset_analysis: Day 3 real statistics, Matplotlib/Seaborn plots & Markdown reporting.
 """

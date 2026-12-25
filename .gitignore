@@ -6,6 +6,11 @@ venv/
 .env
 uploads/*
 !uploads/.gitkeep
+data/raw/*.zip
+data/raw/*.csv
+data/processed/*.csv
+data/train/*.csv
+data/test/*.csv
 tests/sample_qrs/
 .pytest_cache/
 *.log

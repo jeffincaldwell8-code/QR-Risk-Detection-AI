@@ -30,6 +30,7 @@ from flask import (
 from PIL import Image, UnidentifiedImageError
 from werkzeug.utils import secure_filename
 
+from modules.dataset_analysis import load_summary_json
 from modules.qr_decoder import decode_qr_image
 from modules.risk_analyzer import analyze_preliminary_risk
 from modules.url_analyzer import analyze_url_risk
@@ -42,6 +43,35 @@ from modules.url_validator import validate_qr_content
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_FOLDER = BASE_DIR / "uploads"
 UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+DATASET_SUMMARY_PATH = BASE_DIR / "data" / "processed" / "dataset_summary.json"
+
+
+def _get_dataset_status() -> Dict[str, object]:
+    """Load real processed dataset metadata for the dashboard (no fake stats)."""
+    summary = load_summary_json(DATASET_SUMMARY_PATH)
+    if not summary:
+        return {
+            "ready": False,
+            "name": "No dataset processed yet",
+            "total_samples": 0,
+            "benign_samples": 0,
+            "phishing_samples": 0,
+            "total_features": 0,
+            "ml_status": "Not Trained Yet (Planned for Day 4)",
+        }
+
+    counts = summary.get("processed_counts") or {}
+    feat_info = summary.get("feature_info") or {}
+    ds_info = summary.get("dataset_info") or {}
+    return {
+        "ready": True,
+        "name": ds_info.get("name", "Processed Dataset"),
+        "total_samples": int(counts.get("total_samples", 0)),
+        "benign_samples": int(counts.get("benign_samples", 0)),
+        "phishing_samples": int(counts.get("phishing_samples", 0)),
+        "total_features": int(feat_info.get("total_features", 0)),
+        "ml_status": summary.get("ml_training_status", "Not Trained Yet (Planned for Day 4)"),
+    }
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "bmp", "gif"}
 ALLOWED_PIL_FORMATS = {"PNG", "JPEG", "WEBP", "BMP", "GIF"}
@@ -198,11 +228,12 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
 # ---------------------------------------------------------------------------
 @app.route("/", methods=["GET"])
 def index():
-    """Render the QCRCL Day 1 upload and overview dashboard."""
+    """Render the QCRCL upload and overview dashboard."""
     return render_template(
         "index.html",
         max_upload_mb=MAX_UPLOAD_MB,
         allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+        dataset_status=_get_dataset_status(),
         error_message=None,
     )
 
@@ -219,6 +250,7 @@ def scan():
                 "index.html",
                 max_upload_mb=MAX_UPLOAD_MB,
                 allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+                dataset_status=_get_dataset_status(),
                 error_message=error_message,
             ),
             status_code,
@@ -258,8 +290,9 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 2 — URL Feature Extraction & Preliminary Risk Analysis",
+            "phase": "Day 3 — Dataset Preparation & ML Pipeline Foundation",
             "ai_model_loaded": False,
+            "dataset_ready": _get_dataset_status()["ready"],
         }
     )
 
@@ -278,6 +311,7 @@ def file_too_large(_error):
             "index.html",
             max_upload_mb=MAX_UPLOAD_MB,
             allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+            dataset_status=_get_dataset_status(),
             error_message=message,
         ),
         413,
@@ -294,6 +328,7 @@ def not_found(_error):
             "index.html",
             max_upload_mb=MAX_UPLOAD_MB,
             allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+            dataset_status=_get_dataset_status(),
             error_message="The page you requested was not found. Use the scanner below.",
         ),
         404,
@@ -311,6 +346,7 @@ def server_error(_error):
             "index.html",
             max_upload_mb=MAX_UPLOAD_MB,
             allowed_extensions=sorted(ext.upper() for ext in ALLOWED_EXTENSIONS),
+            dataset_status=_get_dataset_status(),
             error_message=message,
         ),
         500,

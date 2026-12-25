@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 2)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 3)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 2 &bull; URL Analysis</span>
+      <span class="phase-pill">Day 3 &bull; Dataset Ready</span>
     </div>
   </header>
 
@@ -227,6 +227,47 @@
       </div>
     </section>
 
+    <!-- Day 3 Dataset & ML Readiness Strip -->
+    {% if dataset_status %}
+    <section id="dataset" class="section-block">
+      <div class="section-heading">
+        <h2>Dataset &amp; ML Readiness</h2>
+        <p>Live counts loaded directly from <code>data/processed/dataset_summary.json</code>.</p>
+      </div>
+
+      <div class="glass-card dataset-card">
+        <div class="card-header compact">
+          <div>
+            <h3>{{ dataset_status.name }}</h3>
+            <p class="card-desc">ML Training Status: <strong>{{ dataset_status.ml_status }}</strong></p>
+          </div>
+          <span class="status-chip {% if dataset_status.ready %}chip-pass{% else %}info-chip{% endif %}">
+            {% if dataset_status.ready %}Dataset Prepared{% else %}Pending Preparation{% endif %}
+          </span>
+        </div>
+
+        <div class="dataset-stats-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Processed Samples</span>
+            <strong class="metric-value">{{ "{:,}".format(dataset_status.total_samples) }}</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Benign (Label 0)</span>
+            <strong class="metric-value score-num-low">{{ "{:,}".format(dataset_status.benign_samples) }}</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Phishing (Label 1)</span>
+            <strong class="metric-value score-num-high">{{ "{:,}".format(dataset_status.phishing_samples) }}</strong>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Extracted Features</span>
+            <strong class="metric-value">{{ dataset_status.total_features }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
     <!-- Project Roadmap -->
     <section id="roadmap" class="section-block">
       <div class="section-heading">
@@ -243,10 +284,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 2</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 2</span>
           <div>
             <h3>URL Feature Extraction &amp; Preliminary Risk Analysis</h3>
             <p>Basic, security, and domain feature extraction (<code>tldextract</code> PSL + brand impersonation heuristics) with provisional 0&ndash;100 rule-based scoring.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 3</span>
+          <div>
+            <h3>Dataset Collection, Preparation &amp; ML Foundation</h3>
+            <p>Verified PhiUSIIL (UCI 967) URL dataset cleaned, deduplicated, feature-extracted, analyzed, and split (80/20 stratified, zero leakage) for Day 4 training.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -288,8 +336,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 2 &bull; Offline URL Analysis)</span>
-      <span>Built with Python, Flask, OpenCV, tldextract &amp; HTML5/CSS3/JS</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 3 &bull; Dataset &amp; ML Foundation)</span>
+      <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>
 
