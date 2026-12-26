@@ -31,6 +31,7 @@ from PIL import Image, UnidentifiedImageError
 from werkzeug.utils import secure_filename
 
 from modules.dataset_analysis import load_summary_json
+from modules.ml_predictor import get_predictor
 from modules.qr_decoder import decode_qr_image
 from modules.risk_analyzer import analyze_preliminary_risk
 from modules.url_analyzer import analyze_url_risk
@@ -46,9 +47,21 @@ UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
 DATASET_SUMMARY_PATH = BASE_DIR / "data" / "processed" / "dataset_summary.json"
 
 
+def _get_model_status() -> Dict[str, object]:
+    """Return cached ML model loading metadata (loads once per process)."""
+    return get_predictor().get_status()
+
+
 def _get_dataset_status() -> Dict[str, object]:
     """Load real processed dataset metadata for the dashboard (no fake stats)."""
     summary = load_summary_json(DATASET_SUMMARY_PATH)
+    model_status = _get_model_status()
+    ml_label = (
+        f"Trained & Loaded ({model_status['model_name']})"
+        if model_status["loaded"]
+        else "Not Loaded (Run scripts/train_model.py)"
+    )
+
     if not summary:
         return {
             "ready": False,
@@ -57,7 +70,7 @@ def _get_dataset_status() -> Dict[str, object]:
             "benign_samples": 0,
             "phishing_samples": 0,
             "total_features": 0,
-            "ml_status": "Not Trained Yet (Planned for Day 4)",
+            "ml_status": ml_label,
         }
 
     counts = summary.get("processed_counts") or {}
@@ -70,7 +83,7 @@ def _get_dataset_status() -> Dict[str, object]:
         "benign_samples": int(counts.get("benign_samples", 0)),
         "phishing_samples": int(counts.get("phishing_samples", 0)),
         "total_features": int(feat_info.get("total_features", 0)),
-        "ml_status": summary.get("ml_training_status", "Not Trained Yet (Planned for Day 4)"),
+        "ml_status": ml_label,
     }
 
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "bmp", "gif"}
@@ -194,12 +207,66 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
 
     # Day 2: Extract URL features and run rule-based risk scoring for URL/malformed-URL payloads.
     url_features = None
+    ml_prediction = None
     content_type = str(validation_result.get("content_type", ""))
-    if validation_result.get("is_http_https", False) or content_type == "malformed_url":
+    is_url_candidate = bool(validation_result.get("is_http_https", False) or content_type == "malformed_url")
+
+    if is_url_candidate:
         target_for_features = str(validation_result.get("raw_content", decoded_text))
         url_features = extract_url_features(target_for_features)
+        # Day 4: Run cached baseline ML classifier alongside rule-based analysis.
+        predictor = get_predictor()
+        ml_prediction = predictor.predict_url(target_for_features, extracted_features=url_features)
+    else:
+        ml_prediction = {
+            "available": False,
+            "predicted_class": None,
+            "predicted_label": "Not Applicable (Non-URL)",
+            "phishing_probability": None,
+            "benign_probability": None,
+            "ml_risk_level": "info",
+            "model_name": _get_model_status().get("model_name"),
+            "model_version": _get_model_status().get("model_version"),
+            "probability_note": "ML URL classifier only evaluates HTTP/HTTPS URLs.",
+            "warning": "This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.",
+            "error": None,
+        }
 
     analysis_result = analyze_url_risk(validation_result, url_features)
+
+    # Overall preliminary security assessment clearly combining (not mixing) ML + Rules.
+    if ml_prediction.get("available") and analysis_result.get("is_url_scored"):
+        ml_lvl = str(ml_prediction.get("ml_risk_level", "low"))
+        rule_lvl = str(analysis_result.get("risk_level", "low"))
+        severity_rank = {"info": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
+        highest_rank = max(severity_rank.get(ml_lvl, 0), severity_rank.get(rule_lvl, 0))
+        if highest_rank >= 4 or (ml_lvl == "high" and rule_lvl == "high"):
+            overall_label = "High / Critical Preliminary Alert"
+            overall_level = "critical" if highest_rank >= 4 else "high"
+        elif highest_rank == 3:
+            overall_label = "High Preliminary Alert"
+            overall_level = "high"
+        elif highest_rank == 2:
+            overall_label = "Moderate Preliminary Caution"
+            overall_level = "moderate"
+        else:
+            overall_label = "Low Preliminary Risk"
+            overall_level = "low"
+        overall_note = (
+            f"Combined preliminary status taking the higher concern between the baseline ML prediction "
+            f"({ml_prediction['predicted_label']}) and the rule-based analysis ({analysis_result['classification']})."
+        )
+    else:
+        overall_label = str(analysis_result.get("classification", "Informational"))
+        overall_level = str(analysis_result.get("risk_level", "info"))
+        overall_note = "Derived from offline content classification and rule-based checks (ML URL classifier not applicable or unavailable)."
+
+    overall_assessment = {
+        "label": overall_label,
+        "level": overall_level,
+        "note": overall_note,
+        "warning": "This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.",
+    }
 
     file_size_kb = round(saved_path.stat().st_size / 1024, 1)
     scan_timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -218,7 +285,9 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
         "validation": validation_result,
         "risk": risk_result,
         "features": url_features,
+        "ml_prediction": ml_prediction,
         "analysis": analysis_result,
+        "overall": overall_assessment,
     }
     return payload, None, 200
 
@@ -285,13 +354,16 @@ def serve_upload(filename: str):
 
 @app.route("/health", methods=["GET"])
 def health():
-    """Simple health check endpoint for local verification."""
+    """Simple health check endpoint reporting actual ML model & dataset status."""
+    model_status = _get_model_status()
     return jsonify(
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 3 — Dataset Preparation & ML Pipeline Foundation",
-            "ai_model_loaded": False,
+            "phase": "Day 4 — Baseline ML Training, Evaluation & Integration",
+            "ai_model_loaded": bool(model_status["loaded"]),
+            "ml_model_name": model_status["model_name"],
+            "ml_model_version": model_status["model_version"],
             "dataset_ready": _get_dataset_status()["ready"],
         }
     )

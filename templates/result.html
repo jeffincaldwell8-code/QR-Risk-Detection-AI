@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 2 URL Analysis)</title>
+  <title>Scan Result — QCRCL (Day 4 ML Baseline)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -31,15 +31,15 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a href="{{ url_for('index') }}">New Scan</a>
+        <a href="#ml-assessment">ML vs Rules</a>
         <a href="#decoded">Decoded Payload</a>
         {% if result.features %}
         <a href="#features">URL Features</a>
         {% endif %}
         <a href="#indicators">Indicators</a>
-        <a href="#validation">Validation</a>
       </nav>
 
-      <span class="phase-pill">Day 2 &bull; Preliminary</span>
+      <span class="phase-pill">Day 4 &bull; ML Baseline</span>
     </div>
   </header>
 
@@ -54,7 +54,7 @@
       </div>
     </div>
 
-    <!-- Transparent Preliminary Notice Banner -->
+    <!-- Transparent Preliminary Safety Warning Banner -->
     <div class="alert alert-info" role="note">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="12" cy="12" r="10" />
@@ -62,37 +62,34 @@
         <line x1="12" y1="8" x2="12.01" y2="8" />
       </svg>
       <span>
-        <strong>{{ result.analysis.engine_label }} (No AI Model Active):</strong>
-        {{ result.analysis.disclaimer }}
+        <strong>Preliminary Assessment Warning:</strong>
+        This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.
+        The baseline classifier is <em>not</em> the final QCRCL research novelty.
       </span>
     </div>
 
-    <!-- Summary Hero Card (Day 2 Risk Score + Classification) -->
-    <section class="glass-card result-summary-card status-border-{{ result.analysis.risk_level }}">
+    <!-- Summary Hero Card (Overall Preliminary Assessment) -->
+    <section class="glass-card result-summary-card status-border-{{ result.overall.level if result.overall else result.analysis.risk_level }}">
       <div class="summary-main">
         <div class="summary-copy">
           <div class="badge-row">
-            <span class="status-badge badge-{{ result.analysis.risk_level }}">
-              {{ result.analysis.classification }}
+            <span class="status-badge badge-{{ result.overall.level if result.overall else result.analysis.risk_level }}">
+              {{ result.overall.label if result.overall else result.analysis.classification }}
             </span>
             <span class="baseline-note">
-              Baseline check: {{ result.risk.preliminary_status }}
+              Day 1 baseline: {{ result.risk.preliminary_status }}
             </span>
           </div>
-          <h1 class="result-title">Preliminary Security Report</h1>
+          <h1 class="result-title">Overall Preliminary Security Assessment</h1>
           <p class="result-summary-text">
-            {% if result.analysis.reasons %}
-              {{ result.analysis.reasons[0] }}
-            {% else %}
-              {{ result.validation.summary }}
-            {% endif %}
+            {{ result.overall.note if result.overall else result.validation.summary }}
           </p>
 
           {% if result.analysis.is_url_scored and result.analysis.risk_score is not none %}
-          <!-- Provisional Score Progress Bar -->
-          <div class="score-meter-wrap" aria-label="Preliminary risk score meter">
+          <!-- Provisional Rule-Based Score Progress Bar -->
+          <div class="score-meter-wrap" aria-label="Rule-based preliminary risk score meter">
             <div class="score-meter-labels">
-              <span>0 (Low)</span>
+              <span>Rule Score: 0 (Low)</span>
               <span>30 (Moderate)</span>
               <span>60 (High)</span>
               <span>80&ndash;100 (Critical)</span>
@@ -103,19 +100,34 @@
                 style="width: {{ result.analysis.risk_score }}%;"
               ></div>
             </div>
-            <small class="meter-caption">{{ result.analysis.thresholds_note }}</small>
+            <small class="meter-caption">Rule-based score only (NOT an ML probability). {{ result.analysis.thresholds_note }}</small>
           </div>
           {% endif %}
         </div>
 
         <div class="summary-stats">
-          {% if result.analysis.is_url_scored and result.analysis.risk_score is not none %}
+          {% if result.ml_prediction and result.ml_prediction.available %}
           <div class="stat-box score-stat-box">
-            <span class="stat-label">Preliminary Risk Score</span>
+            <span class="stat-label">ML Prediction</span>
+            <span class="stat-value score-num-{{ result.ml_prediction.ml_risk_level }}">
+              {{ result.ml_prediction.predicted_label }}
+            </span>
+            <span class="stat-sub">
+              {% if result.ml_prediction.phishing_probability is not none %}
+                Phishing prob: {{ "%.1f"|format(result.ml_prediction.phishing_probability * 100) }}%
+              {% else %}
+                Baseline classifier
+              {% endif %}
+            </span>
+          </div>
+          {% endif %}
+          {% if result.analysis.is_url_scored and result.analysis.risk_score is not none %}
+          <div class="stat-box">
+            <span class="stat-label">Rule-Based Score</span>
             <span class="stat-value score-num-{{ result.analysis.risk_level }}">
               {{ result.analysis.risk_score }}<small>/100</small>
             </span>
-            <span class="stat-sub">Provisional rules only</span>
+            <span class="stat-sub">{{ result.analysis.classification }}</span>
           </div>
           {% endif %}
           <div class="stat-box">
@@ -125,25 +137,98 @@
               {% if result.validation.is_valid_url %}Valid URL syntax{% else %}Offline classification{% endif %}
             </span>
           </div>
-          <div class="stat-box">
-            <span class="stat-label">Indicators Triggered</span>
-            <span class="stat-value">
-              {{ result.analysis.indicator_count }}
-            </span>
-            <span class="stat-sub">Day 2 heuristic rules</span>
-          </div>
         </div>
-      </div>
-
-      <!-- Confidence / Uncertainty Strip -->
-      <div class="confidence-strip">
-        <strong>Assessment Confidence / Uncertainty: {{ result.analysis.confidence.level }}</strong>
-        <p>{{ result.analysis.confidence.reason }}</p>
       </div>
 
       <div class="result-actions">
         <a href="{{ url_for('index') }}" class="btn-primary">Scan Another QR Code</a>
         <button type="button" id="downloadReportBtn" class="btn-secondary">Download JSON Report</button>
+      </div>
+    </section>
+
+    <!-- Day 4: Side-by-Side Comparison: 1. ML Prediction vs 2. Rule-Based Analysis -->
+    <section id="ml-assessment" class="compare-grid">
+      <!-- Card 1: ML Prediction -->
+      <div class="glass-card info-card ml-card">
+        <div class="card-header compact">
+          <div>
+            <h2>1. Machine Learning Prediction</h2>
+            <p class="card-desc">
+              {% if result.ml_prediction and result.ml_prediction.model_name %}
+                Model: <code>{{ result.ml_prediction.model_name }}</code> ({{ result.ml_prediction.model_version }})
+              {% else %}
+                Baseline URL Classifier Status
+              {% endif %}
+            </p>
+          </div>
+          <span class="status-chip {% if result.ml_prediction and result.ml_prediction.available %}chip-pass{% else %}info-chip{% endif %}">
+            {% if result.ml_prediction and result.ml_prediction.available %}Model Active{% else %}Not Scored{% endif %}
+          </span>
+        </div>
+
+        {% if result.ml_prediction and result.ml_prediction.available %}
+        <div class="ml-verdict-row">
+          <span class="status-badge badge-{{ result.ml_prediction.ml_risk_level }}">
+            {{ result.ml_prediction.predicted_label }}
+          </span>
+          <span class="ml-meta-note">
+            Features used: {{ result.ml_prediction.feature_count_used }}
+          </span>
+        </div>
+
+        {% if result.ml_prediction.phishing_probability is not none %}
+        <div class="prob-bar-block">
+          <div class="prob-labels">
+            <span>Estimated Phishing Probability</span>
+            <strong>{{ "%.2f"|format(result.ml_prediction.phishing_probability * 100) }}%</strong>
+          </div>
+          <div class="score-meter-track">
+            <div
+              class="score-meter-fill fill-{{ result.ml_prediction.ml_risk_level }}"
+              style="width: {{ (result.ml_prediction.phishing_probability * 100) | round(1) }}%;"
+            ></div>
+          </div>
+          <small class="meter-caption">
+            Benign prob: {{ "%.2f"|format(result.ml_prediction.benign_probability * 100) }}% &bull;
+            {{ result.ml_prediction.probability_note }}
+          </small>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-indicators">
+          <p><strong>{{ result.ml_prediction.predicted_label if result.ml_prediction else 'Unavailable' }}:</strong>
+          {{ result.ml_prediction.probability_note if result.ml_prediction else 'No ML prediction generated.' }}</p>
+          {% if result.ml_prediction and result.ml_prediction.error %}
+          <small class="meter-caption">{{ result.ml_prediction.error }}</small>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Card 2: Rule-Based Analysis -->
+      <div class="glass-card info-card">
+        <div class="card-header compact">
+          <div>
+            <h2>2. Rule-Based Analysis</h2>
+            <p class="card-desc">Deterministic offline heuristics (separate from ML probabilities)</p>
+          </div>
+          <span class="status-chip info-chip">{{ result.analysis.indicator_count }} Indicators</span>
+        </div>
+
+        <div class="ml-verdict-row">
+          <span class="status-badge badge-{{ result.analysis.risk_level }}">
+            {{ result.analysis.classification }}
+          </span>
+          {% if result.analysis.is_url_scored and result.analysis.risk_score is not none %}
+          <span class="ml-meta-note">Rule Score: {{ result.analysis.risk_score }}/100</span>
+          {% endif %}
+        </div>
+
+        <div class="confidence-strip compact-strip">
+          <strong>Uncertainty Note: {{ result.analysis.confidence.level }}</strong>
+          <p>{{ result.analysis.confidence.reason }}</p>
+        </div>
       </div>
     </section>
 
@@ -506,8 +591,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 2 &bull; URL Analysis)</span>
-      <span>Provisional rule-based scoring only &bull; Not a trained AI model</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 4 &bull; ML Baseline Integrated)</span>
+      <span>Baseline ML + offline rule-based checks &bull; Not a guarantee of safety</span>
     </div>
   </footer>
 

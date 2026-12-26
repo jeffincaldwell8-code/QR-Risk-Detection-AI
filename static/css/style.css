@@ -1588,6 +1588,64 @@ body {
   }
 }
 
+/* Day 4 ML Prediction vs Rule-Based Comparison */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.3rem;
+  margin-bottom: 1.3rem;
+}
+
+.ml-card {
+  border-color: rgba(34, 211, 238, 0.28);
+}
+
+.ml-verdict-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.4rem 0 0.85rem;
+  flex-wrap: wrap;
+}
+
+.ml-meta-note {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.prob-bar-block {
+  margin-top: 0.65rem;
+}
+
+.prob-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.86rem;
+  margin-bottom: 0.35rem;
+}
+
+.prob-labels span {
+  color: var(--text-secondary);
+}
+
+.prob-labels strong {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.compact-strip {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 960px) {
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .upload-grid,

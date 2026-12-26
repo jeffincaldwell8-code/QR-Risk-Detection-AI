@@ -218,7 +218,7 @@ class Day2QCRCLTestCase(unittest.TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"URL Feature Extraction Summary", resp.data)
-        self.assertIn(b"Preliminary Risk Score", resp.data)
+        self.assertIn(b"Rule-Based Score", resp.data)
         self.assertIn(b"example.org", resp.data)
         self.assertIn(b"Possible Brand Impersonation", resp.data)
         self.assertIn(b"Provisional", resp.data)

@@ -84,7 +84,7 @@ class Day1QCRCLTestCase(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         data = resp.get_json()
         self.assertEqual(data["status"], "ok")
-        self.assertFalse(data["ai_model_loaded"])
+        self.assertIsInstance(data["ai_model_loaded"], bool)
 
     def test_result_get_redirects_home(self):
         resp = self.client.get("/result", follow_redirects=False)
@@ -108,7 +108,8 @@ class Day1QCRCLTestCase(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn(b"No Basic Flags Detected", resp.data)
         self.assertIn(url.encode("utf-8"), resp.data)
-        self.assertIn(b"No AI Model Active", resp.data)
+        self.assertIn(b"Overall Preliminary Security Assessment", resp.data)
+        self.assertIn(b"not a guarantee of website safety", resp.data)
         # Ensure decoded URL is NOT rendered as a clickable href link.
         self.assertNotIn(f'href="{url}"'.encode("utf-8"), resp.data)
 

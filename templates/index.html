@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 3)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 4 ML Baseline)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 3 &bull; Dataset Ready</span>
+      <span class="phase-pill">Day 4 &bull; ML Baseline</span>
     </div>
   </header>
 
@@ -46,16 +46,16 @@
       <div class="hero-content">
         <div class="eyebrow">
           <span class="dot"></span>
-          Offline Feature Extraction &amp; Preliminary Risk Scoring &mdash; No Trained AI Model Yet
+          Baseline ML URL Classifier + Offline Rule Analysis &mdash; Final QCRCL Novelty Not Active Yet
         </div>
         <h1>
           Context-Route Consistency Learning for
           <span class="gradient-text">Explainable QR Code Risk Detection</span>
         </h1>
         <p class="hero-subtitle">
-          Upload a QR code image to decode its payload, extract basic, security, and domain
-          features offline, and view a provisional rule-based risk score (0&ndash;100) &mdash;
-          without automatically opening or contacting the destination.
+          Upload a QR code image to decode its payload, extract 32 offline URL &amp; domain
+          features, run the trained baseline ML phishing classifier alongside transparent
+          rule-based checks &mdash; without automatically opening or contacting the destination.
         </p>
       </div>
     </section>
@@ -291,10 +291,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 3</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 3</span>
           <div>
             <h3>Dataset Collection, Preparation &amp; ML Foundation</h3>
-            <p>Verified PhiUSIIL (UCI 967) URL dataset cleaned, deduplicated, feature-extracted, analyzed, and split (80/20 stratified, zero leakage) for Day 4 training.</p>
+            <p>Verified PhiUSIIL (UCI 967) URL dataset cleaned, deduplicated, feature-extracted, analyzed, and split (80/20 stratified, zero leakage).</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 4</span>
+          <div>
+            <h3>Baseline ML Training, Evaluation &amp; Flask Integration</h3>
+            <p>Logistic Regression, Random Forest, and HistGradientBoosting evaluated on 46,836 held-out test URLs with HTTPS ablation and live inference in Flask.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -326,9 +333,9 @@
           machine learning or novelty modules are introduced.
         </p>
         <div class="disclaimer-box">
-          <strong>Day 2 Transparency Notice:</strong> Risk scores (0&ndash;100) use provisional static rules only.
-          This build does <em>not</em> include the final trained QCRCL AI model, does <em>not</em> fetch external websites,
-          and does <em>not</em> display fabricated accuracy metrics.
+          <strong>Day 4 Transparency Notice:</strong> This build integrates a trained <em>baseline</em> URL classifier
+          alongside rule-based checks. This system provides a preliminary machine learning-based assessment and is
+          <strong>not</strong> a guarantee of website safety. The proposed QCRCL novelty is not implemented yet.
         </div>
       </div>
     </section>
@@ -336,7 +343,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 3 &bull; Dataset &amp; ML Foundation)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 4 &bull; ML Baseline Integrated)</span>
       <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>
