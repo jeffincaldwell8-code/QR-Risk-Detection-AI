@@ -1,7 +1,9 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 4 — Baseline ML Model Training, Evaluation & Flask Integration**
-> Baseline classifier trained (`HistGradientBoosting`), saved (`models/phishing_url_model.pkl`, `0.217 MB`), and integrated into Flask. **This is NOT the final QCRCL research novelty** and is **not** a guarantee of website safety.
+> **Phase Status:** **Day 5 — Error Analysis, Feature Improvement & Model Tuning**
+> Active model: **`Tuned Random Forest (42f)`** (`2.0.0-day5-improved`, `models/phishing_url_model.pkl`, `2.647 MB`).
+> **Day 4 baseline preserved:** `models/day4_baseline_model.pkl` & `models/day4_model_metadata.json`.
+> Automated analysis cannot guarantee website safety. **The proposed QCRCL novelty is not implemented yet.**
 
 ---
 
@@ -15,112 +17,80 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
 
 - **Day 1 — Foundation:** Flask web app, secure QR image upload, OpenCV QR decoding, offline content validation, dark cybersecurity UI.
 - **Day 2 — URL Feature Extraction & Preliminary Analysis:** 32 offline URL/domain features (`tldextract` PSL + brand impersonation heuristics) and provisional 0–100 rule-based analyzer.
-- **Day 3 — Dataset Preparation:** PhiUSIIL (UCI ID `967`, CC BY 4.0) cleaned to **234,180** unique URLs (`134,849` Benign, `99,331` Phishing), split 80/20 stratified (`187,344` train / `46,836` test, `0` duplicate overlap), 5 EDA plots and report.
-- **Day 4 — Baseline ML Training, Evaluation & Integration:**
-  - Compared 3 leak-free `scikit-learn` `Pipeline` classifiers (`Logistic Regression`, `Random Forest`, `HistGradientBoosting`) in `modules/ml_trainer.py`
-  - Evaluated with Accuracy, Precision, Recall, F1, ROC-AUC, PR-AUC, Confusion Matrix, FPR, FNR, training time, and inference latency
-  - Added HTTPS/scheme ablation check + out-of-distribution (OOD) deep-path sanity checks
-  - Saved `models/phishing_url_model.pkl` (`0.217 MB`) and `models/model_metadata.json`
-  - Integrated cached predictor (`modules/ml_predictor.py`) into Flask alongside rule-based analysis, clearly separating **1. ML Prediction**, **2. Rule-Based Analysis**, and **Overall Preliminary Security Assessment**
+- **Day 3 — Dataset Preparation:** PhiUSIIL (UCI ID `967`, CC BY 4.0) cleaned to **234,180** unique URLs (`134,849` Benign, `99,331` Phishing), split 80/20 stratified (`187,344` train / `46,836` test, `0` duplicate overlap).
+- **Day 4 — Baseline ML Training & Integration:** Trained/compared Logistic Regression, Random Forest, and HistGradientBoosting on 32 features; selected `HistGradientBoosting` (`Acc=0.99671`, `F1=0.99612`, `FP=45`, `FN=109`).
+- **Day 5 — Error Analysis, Feature Quality & Tuning:**
+  - Inspected all 154 Day 4 test errors (`45` FP, `109` FN) in [reports/day5_error_analysis.md](reports/day5_error_analysis.md)
+  - Added **10 non-duplicate offline features** (`42` total) in `modules/url_feature_extractor.py`
+  - Used a strict **Train (`159,242`) → Validation (`28,102`) → Locked Test (`46,836`)** split (zero test peeking during selection)
+  - Compared 5 candidates on Validation and evaluated the winner **once** on the locked Test set
+  - Generated confusion matrix, validation comparison, and **permutation feature importance** charts
+  - Added plain-language **"Simple Explanation of This Result"** + extended Day 5 feature signals to the Flask result page
 
 ---
 
-## Dataset Summary (PhiUSIIL — UCI ID 967)
+## Day 5 Feature Additions (`32 → 42` features)
 
-- **Source:** https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset
-- **License:** CC BY 4.0
-- **Raw Labels:** `1 = Legitimate`, `0 = Phishing` → **Remapped to Project Standard:** `0 = Benign`, `1 = Phishing`
-- **Cleaned Unique URLs:** `234,180` (`134,849` Benign / `99,331` Phishing)
-- **Split:** `187,344` Train / `46,836` Test (80/20 stratified, `seed=42`, `0` canonical URL overlap)
-
----
-
-## Day 4 Baseline ML Results (Held-Out Test Set: 46,836 URLs)
-
-| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC | PR-AUC | FPR | FNR | Train (s) | Infer (ms/1k) |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Logistic Regression | `0.9958` | `0.9993` | `0.9908` | `0.9950` | `0.9983` | `0.9986` | `0.0005` | `0.0092` | `2.16` | `1.64` |
-| Random Forest | `0.9948` | `0.9987` | `0.9889` | `0.9938` | `0.9986` | `0.9989` | `0.0010` | `0.0111` | `12.31` | `3.50` |
-| **HistGradientBoosting** *(selected)* | **`0.9967`** | **`0.9977`** | **`0.9945`** | **`0.9961`** | **`0.9990`** | **`0.9991`** | **`0.0017`** | **`0.0055`** | **`3.44`** | **`2.90`** |
-
-- **Selection Rationale:** Highest multi-criteria score (`0.40*F1 + 0.30*Recall + 0.20*Precision + 0.10*(1-FPR) = 0.9962`), highest phishing recall (`99.45%`), compact saved pipeline (`0.217 MB`), fast inference (`2.90 ms / 1,000 URLs`).
-- **Confusion Matrix (`HistGradientBoosting`):** `TN = 26,925`, `FP = 45`, `FN = 109`, `TP = 19,757`.
-- **HTTPS/Scheme Ablation:** Dropping `uses_https` and `scheme` lowered accuracy from `0.9967` to `0.9938` and recall from `0.9945` to `0.9913`.
-
-> **Important Real-World Limitation Discovered:** In PhiUSIIL, almost all benign URLs are bare root homepages (`https://www.domain.com` with 0 path segments). As a result, the Day 4 baseline scores `0.9967` in-distribution but **falsely flags legitimate deep-linked URLs** (such as `https://www.example.org/research/paper` or `https://karunya.edu.in/research`) as phishing! See [reports/model_evaluation.md](reports/model_evaluation.md) for full details.
+| New Feature | Purpose |
+| :--- | :--- |
+| `path_length`, `query_length` | Measures path/query verbosity separately from hostname length |
+| `url_entropy` | Shannon entropy of the full URL to catch randomized tokens |
+| `domain_digit_ratio`, `url_special_char_ratio` | Length-normalized character composition ratios |
+| `has_suspicious_path_or_query` | Flags redirect/auth/executable patterns (`redirect=`, `token=`, `.php`, `.exe`, `.apk`, etc.) |
+| `has_suspicious_tld` | Static heuristic for commonly abused low-cost/free TLDs |
+| `is_institutional_tld` | Detects `.edu`, `.gov`, `sch.`, `ac.` suffixes (directly targets Day 4 school/city FPs) |
+| `max_consonant_run` | Catches random/DGA-like consonant sequences in domain names |
+| `has_www_prefix` | Exposes `www.` structural pattern bias for transparent auditing |
 
 ---
 
-## Folder Structure
+## Day 5 Evaluation Results (Actual Run)
 
-```text
-qr_risk_detection/
-├── app.py                        # Flask app (Day 1–4 integrated pipeline)
-├── requirements.txt
-├── README.md
-├── .gitignore
-├── modules/
-│   ├── qr_decoder.py             # Day 1: OpenCV QR decoder (optional pyzbar fallback)
-│   ├── url_validator.py          # Day 1: Offline content classifier & syntax validator
-│   ├── risk_analyzer.py          # Day 1: Baseline placeholder checks
-│   ├── url_feature_extractor.py  # Day 2: 32 offline URL & domain features (tldextract)
-│   ├── url_analyzer.py           # Day 2: Provisional 0–100 rule-based risk scorer
-│   ├── dataset_preprocessor.py   # Day 3: Cleaning, dedupe, feature extraction & split
-│   ├── dataset_analysis.py       # Day 3: Real stats, plots & Markdown report
-│   ├── ml_trainer.py             # Day 4: Pipeline training, comparison & evaluation
-│   └── ml_predictor.py           # Day 4: Cached inference wrapper for Flask
-├── scripts/
-│   ├── prepare_dataset.py        # Day 3 CLI: raw -> cleaned -> features -> train/test
-│   ├── analyze_dataset.py        # Day 3 CLI: EDA plots & dataset_report.md
-│   └── train_model.py            # Day 4 CLI: train, evaluate, ablate & save model
-├── models/
-│   ├── phishing_url_model.pkl    # Saved HistGradientBoosting pipeline (0.217 MB)
-│   └── model_metadata.json       # Exact feature order, label map, metrics & rationale
-├── data/                         # raw/, processed/, train/, test/ (CSVs gitignored)
-├── reports/
-│   ├── dataset_report.md         # Day 3 report + reports/plots/*.png
-│   ├── model_evaluation.md       # Day 4 evaluation report
-│   ├── confusion_matrix.png
-│   └── model_comparison.png
-├── templates/                    # index.html, result.html
-├── static/                       # css/style.css, js/script.js, images/
-├── uploads/                      # Temporary uploaded QR images (gitignored)
-└── tests/
-    ├── test_day1.py              # 20 tests
-    ├── test_day2.py              # 15 tests
-    ├── test_dataset_preprocessing.py  # 8 tests
-    └── test_day4_ml.py           # 10 tests
-```
+### Validation Comparison (`28,102` rows — used for tuning & selection)
+
+| Model | Val Prec | Val Rec | Val F1 | Val AUC | FPR | FP | FN |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Day 4 Baseline (HistGB, 32f) | `0.99765` | `0.99539` | `0.99651` | `0.99922` | `0.00173` | `28` | `55` |
+| Logistic Regression (42f) | `0.99992` | `0.99589` | `0.99790` | `0.99913` | `0.00006` | `1` | `49` |
+| **Tuned Random Forest (42f)** *(selected)* | **`1.00000`** | **`0.99698`** | **`0.99849`** | **`0.99924`** | **`0.00000`** | **`0`** | **`36`** |
+| Tuned HistGB A (42f, d10) | `0.99966` | `0.99715` | `0.99840` | `0.99922` | `0.00025` | `4` | `34` |
+| Tuned HistGB B (42f, d12) | `0.99975` | `0.99715` | `0.99845` | `0.99924` | `0.00019` | `3` | `34` |
+
+### Locked Held-Out Test Set Comparison (`46,836` URLs)
+
+| Metric | Day 4 Baseline (`HistGB`, 32f) | Day 5 Selected (`Tuned Random Forest`, 42f) | Change |
+| :--- | ---: | ---: | ---: |
+| Accuracy | `0.99671` | **`0.99814`** | `+0.00143` |
+| Precision | `0.99773` | **`0.99985`** | `+0.00212` |
+| Recall (Phishing) | `0.99451` | **`0.99577`** | `+0.00126` |
+| F1-Score | `0.99612` | **`0.99781`** | `+0.00169` |
+| ROC-AUC | `0.99899` | **`0.99904`** | `+0.00005` |
+| False Positives (`FP`) | `45` | **`3`** | **`-42`** |
+| False Negatives (`FN`) | `109` | **`84`** | **`-25`** |
+
+- **Top Permutation Importances:** `scheme` (`0.25061`), `path_length` (`0.14594`), `has_www_prefix` (`0.14409`), `digit_count` (`0.00020`), `domain_digit_count` (`0.00020`).
+- **Fixed FP Example:** `https://www.st-margaretmarys.manchester.sch.uk` dropped from `p = 0.993` (Day 4 FP) to `p = 0.2572` (Day 5 Benign).
+- Full reports & charts: [reports/day5_error_analysis.md](reports/day5_error_analysis.md), [reports/day5_evaluation.md](reports/day5_evaluation.md), `reports/day5_confusion_matrix.png`, `reports/day5_model_comparison.png`, `reports/day5_feature_importance.png`.
 
 ---
 
-## Setup, Training & Running (Windows PowerShell)
+## Current Limitations (Honest Research Findings)
+
+- **Strong Dataset Bias Confirmed Quantitatively:** Permutation importance proves `scheme`, `path_length`, and `has_www_prefix` drive almost the entire PhiUSIIL F1 score. Real-world legitimate deep-linked URLs (e.g., `https://www.example.org/research/paper`, `https://karunya.edu.in/research`) are still misclassified as phishing (`p = 0.9506`, `0.9820`).
+- **Offline Lexical Features Only:** No live destination HTML, TLS/WHOIS, redirect chain expansion, or OCR surrounding-context extraction yet.
+- **Not a Guarantee of Safety:** ML probabilities are baseline estimates, not guaranteed real-world phishing probabilities.
+- **QCRCL Novelty Not Implemented Yet:** Context-Route Consistency Learning and mismatch-based training remain reserved for upcoming phases.
+
+---
+
+## How to Run & Reproduce (Windows PowerShell)
 
 ```powershell
 cd "c:\Users\caldw\OneDrive\Desktop\Mini Project\qr_risk_detection"
 py -m pip install -r requirements.txt
 ```
 
-1. **Train & evaluate models (recreates `models/` and `reports/model_evaluation.md`):**
-   ```powershell
-   py scripts/train_model.py
-   ```
-2. **Start the Flask web app:**
-   ```powershell
-   py app.py
-   ```
-   Open `http://127.0.0.1:5000`.
-3. **Run all 53 automated tests:**
-   ```powershell
-   py -m unittest discover -s tests -v
-   ```
-
----
-
-## Known Limitations
-
-- **Not production-ready:** Single-dataset academic baseline classifier.
-- **Root-homepage & HTTPS bias:** PhiUSIIL causes false positives on legitimate deep-linked URLs (`/path/page`). Multi-source dataset balancing (including benign deep-path URLs) is recommended for Day 5.
-- **Offline lexical features only:** No live HTML inspection, redirect chain expansion, TLS/WHOIS checks, or OCR visual context extraction yet.
-- **Uncalibrated probability:** `predict_proba` outputs are baseline scores, not Platt/isotonic-calibrated confidence guarantees.
-- **QCRCL novelty not implemented yet:** Context-Route Consistency Learning and mismatch-based training remain reserved for later phases.
+1. **Run Day 4 error analysis:** `py scripts/analyze_errors.py`
+2. **Run Day 5 feature extraction, tuning & evaluation:** `py -u scripts/train_day5.py`
+3. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
+4. **Run all 58 automated tests:** `py -m unittest discover -s tests -v`

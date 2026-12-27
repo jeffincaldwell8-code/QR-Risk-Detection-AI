@@ -66,6 +66,10 @@ class PhishingURLPredictor:
             with open(self.metadata_path, "r", encoding="utf-8") as fh:
                 self.metadata = json.load(fh)
             self.pipeline = joblib.load(self.model_path)
+            # Single-row inference is faster and avoids joblib parallel warnings with n_jobs=1.
+            clf = getattr(self.pipeline, "named_steps", {}).get("classifier")
+            if clf is not None and hasattr(clf, "n_jobs"):
+                clf.n_jobs = 1
             self.feature_names = list(self.metadata.get("feature_names") or [])
             self.numeric_features = list(self.metadata.get("numeric_features") or [])
             self.categorical_features = list(self.metadata.get("categorical_features") or [])
@@ -100,6 +104,7 @@ class PhishingURLPredictor:
         basic = extracted_features.get("basic_features") or {}
         sec = extracted_features.get("security_features") or {}
         dom = extracted_features.get("domain_features") or {}
+        struct = extracted_features.get("structure_features") or {}
         brand = dom.get("brand_impersonation") or {}
 
         raw_map: Dict[str, object] = {
@@ -133,6 +138,17 @@ class PhishingURLPredictor:
             "has_whitespace_or_control": int(bool(sec.get("has_whitespace_or_control", False))),
             "is_private_or_local": int(bool(dom.get("is_private_or_local", False))),
             "brand_impersonation_detected": int(bool(brand.get("detected", False))),
+            # Day 5 extended features (used only when listed in model_metadata.json feature_names).
+            "path_length": int(struct.get("path_length", 0)),
+            "query_length": int(struct.get("query_length", 0)),
+            "url_entropy": float(struct.get("url_entropy", 0.0)),
+            "domain_digit_ratio": float(struct.get("domain_digit_ratio", 0.0)),
+            "url_special_char_ratio": float(struct.get("url_special_char_ratio", 0.0)),
+            "has_suspicious_path_or_query": int(bool(struct.get("has_suspicious_path_or_query", False))),
+            "has_suspicious_tld": int(bool(struct.get("has_suspicious_tld", False))),
+            "is_institutional_tld": int(bool(struct.get("is_institutional_tld", False))),
+            "max_consonant_run": int(struct.get("max_consonant_run", 0)),
+            "has_www_prefix": int(bool(struct.get("has_www_prefix", False))),
             "scheme": str(sec.get("scheme") or "unknown"),
             "public_suffix": str(dom.get("public_suffix") or "none"),
         }

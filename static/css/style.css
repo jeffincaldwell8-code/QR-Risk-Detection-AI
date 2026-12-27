@@ -1646,6 +1646,15 @@ body {
   }
 }
 
+.explain-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .upload-grid,

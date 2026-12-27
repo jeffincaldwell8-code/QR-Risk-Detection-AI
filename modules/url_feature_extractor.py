@@ -120,6 +120,25 @@ SUSPICIOUS_ENCODED_TOKENS = {
 # Special character set counted in URL structural analysis (excludes alphanumeric chars).
 SPECIAL_CHAR_RE = re.compile(r"[^A-Za-z0-9]")
 
+# Day 5: Commonly abused low-cost/free TLDs (static offline heuristic signal only).
+SUSPICIOUS_TLDS = {
+    "tk", "ml", "ga", "cf", "gq", "top", "xyz", "icu", "buzz", "click",
+    "rest", "cfd", "sbs", "shop", "live", "online", "site", "club", "zip",
+    "mov", "work", "support", "loan", "win", "bid", "stream", "download",
+}
+
+# Day 5: Institutional/educational/government suffix markers (helps avoid FPs on schools/cities).
+INSTITUTIONAL_SUFFIX_TOKENS = (".edu", ".gov", ".mil", "edu.", "gov.", "ac.", "sch.", "mil.")
+
+# Day 5: Suspicious path/query patterns (redirect hooks, auth tokens, risky downloads).
+SUSPICIOUS_PATH_QUERY_TOKENS = (
+    "redirect=", "redirect_uri=", "next=", "return=", "url=", "dest=",
+    "goto=", "continue=", "token=", "session=", "sessionid=", "auth=",
+    "cmd=", "exec=", ".php", ".asp", ".aspx", ".exe", ".zip", ".rar", ".apk", ".scr",
+)
+
+_CONSONANT_RUN_RE = re.compile(r"[bcdfghjklmnpqrstvwxyz]+", re.IGNORECASE)
+
 # Simple leetspeak / homoglyph normalizer for basic impersonation checks.
 _CONFUSABLE_MAP = str.maketrans(
     {
@@ -566,6 +585,34 @@ def extract_url_features(raw_url: str) -> Dict[str, object]:
         "brand_impersonation": brand_info,
     }
 
+    # Day 5: Additional structural, path/query, and domain-composition features (strictly offline).
+    suffix_check = f".{public_suffix.lower()}" if public_suffix else ""
+    path_query_lower = f"{path}?{query}".lower() if query else path.lower()
+    matched_pq_tokens = [tok for tok in SUSPICIOUS_PATH_QUERY_TOKENS if tok in path_query_lower]
+    dom_alnum = "".join(ch for ch in domain_name if ch.isalnum())
+    domain_digit_ratio = (
+        round(sum(ch.isdigit() for ch in dom_alnum) / len(dom_alnum), 4) if dom_alnum else 0.0
+    )
+    url_special_char_ratio = (
+        round(basic_features["special_char_count"] / max(len(text), 1), 4)
+    )
+    consonant_runs = _CONSONANT_RUN_RE.findall(domain_name)
+    max_consonant_run = max((len(r) for r in consonant_runs), default=0)
+
+    structure_features: Dict[str, object] = {
+        "path_length": len(path),
+        "query_length": len(query),
+        "url_entropy": _calculate_entropy(text),
+        "domain_digit_ratio": domain_digit_ratio,
+        "url_special_char_ratio": url_special_char_ratio,
+        "has_suspicious_path_or_query": bool(matched_pq_tokens),
+        "suspicious_path_query_tokens": matched_pq_tokens,
+        "has_suspicious_tld": public_suffix.lower() in SUSPICIOUS_TLDS if public_suffix else False,
+        "is_institutional_tld": any(tok in suffix_check for tok in INSTITUTIONAL_SUFFIX_TOKENS),
+        "max_consonant_run": max_consonant_run,
+        "has_www_prefix": hostname.startswith("www."),
+    }
+
     return {
         "is_parseable": True,
         "raw_url": text,
@@ -574,4 +621,5 @@ def extract_url_features(raw_url: str) -> Dict[str, object]:
         "basic_features": basic_features,
         "security_features": security_features,
         "domain_features": domain_features,
+        "structure_features": structure_features,
     }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 4 ML Baseline)</title>
+  <title>Scan Result — QCRCL (Day 5 Analysis)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -39,7 +39,7 @@
         <a href="#indicators">Indicators</a>
       </nav>
 
-      <span class="phase-pill">Day 4 &bull; ML Baseline</span>
+      <span class="phase-pill">Day 5 &bull; Analysis</span>
     </div>
   </header>
 
@@ -62,9 +62,9 @@
         <line x1="12" y1="8" x2="12.01" y2="8" />
       </svg>
       <span>
-        <strong>Preliminary Assessment Warning:</strong>
-        This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.
-        The baseline classifier is <em>not</em> the final QCRCL research novelty.
+        <strong>Automated Analysis Warning:</strong>
+        Automated analysis cannot guarantee website safety. This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.
+        The proposed QCRCL context-route consistency novelty is <em>not</em> active yet.
       </span>
     </div>
 
@@ -229,6 +229,17 @@
           <strong>Uncertainty Note: {{ result.analysis.confidence.level }}</strong>
           <p>{{ result.analysis.confidence.reason }}</p>
         </div>
+
+        {% if result.overall and result.overall.explanations %}
+        <div class="sub-block">
+          <h3>Simple Explanation of This Result</h3>
+          <ul class="explain-list">
+            {% for point in result.overall.explanations %}
+            <li>{{ point }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
       </div>
     </section>
 
@@ -467,6 +478,37 @@
         </div>
       </div>
 
+      {% if result.features.structure_features %}
+      {% set st = result.features.structure_features %}
+      <h3 class="subsection-title">Extended Structural &amp; Lexical Signals (Day 5)</h3>
+      <div class="security-flags-grid">
+        <div class="sec-flag {% if st.url_entropy >= 4.0 %}flag-warn{% else %}flag-good{% endif %}">
+          <span>URL Entropy</span>
+          <strong>{{ st.url_entropy }} bits/char</strong>
+        </div>
+        <div class="sec-flag {% if st.domain_digit_ratio >= 0.35 %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Domain Digit Ratio</span>
+          <strong>{{ "%.1f"|format(st.domain_digit_ratio * 100) }}%</strong>
+        </div>
+        <div class="sec-flag {% if st.has_suspicious_path_or_query %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Suspicious Path/Query</span>
+          <strong>{{ 'Flagged' if st.has_suspicious_path_or_query else 'None' }}</strong>
+        </div>
+        <div class="sec-flag {% if st.has_suspicious_tld %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Commonly Abused TLD</span>
+          <strong>{{ 'Yes' if st.has_suspicious_tld else 'No' }}</strong>
+        </div>
+        <div class="sec-flag {% if st.is_institutional_tld %}flag-good{% else %}flag-good{% endif %}">
+          <span>Institutional TLD (.edu/.gov/.sch)</span>
+          <strong>{{ 'Yes' if st.is_institutional_tld else 'No' }}</strong>
+        </div>
+        <div class="sec-flag {% if st.max_consonant_run >= 6 %}flag-warn{% else %}flag-good{% endif %}">
+          <span>Max Consonant Run</span>
+          <strong>{{ st.max_consonant_run }} chars</strong>
+        </div>
+      </div>
+      {% endif %}
+
       {% if sf.suspicious_keywords %}
       <div class="sub-block">
         <h3>Matched Sensitive Keywords ({{ sf.keyword_count }})</h3>
@@ -591,8 +633,8 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 4 &bull; ML Baseline Integrated)</span>
-      <span>Baseline ML + offline rule-based checks &bull; Not a guarantee of safety</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 5 &bull; Tuned ML &amp; Rules)</span>
+      <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>
 

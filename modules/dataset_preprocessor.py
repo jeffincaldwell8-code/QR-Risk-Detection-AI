@@ -66,6 +66,24 @@ CATEGORICAL_FEATURE_COLUMNS: List[str] = [
     "public_suffix",
 ]
 
+# Day 5 extended structural/lexical features (kept separate to preserve Day 3/4 schema).
+DAY5_NUMERIC_FEATURE_COLUMNS: List[str] = [
+    "path_length",
+    "query_length",
+    "url_entropy",
+    "domain_digit_ratio",
+    "url_special_char_ratio",
+    "has_suspicious_path_or_query",
+    "has_suspicious_tld",
+    "is_institutional_tld",
+    "max_consonant_run",
+    "has_www_prefix",
+]
+
+EXTENDED_NUMERIC_FEATURE_COLUMNS: List[str] = (
+    NUMERIC_FEATURE_COLUMNS + DAY5_NUMERIC_FEATURE_COLUMNS
+)
+
 # Accepted string label synonyms when importing general CSV datasets.
 _STRING_LABEL_MAP: Dict[str, int] = {
     "benign": 0,

@@ -72,12 +72,19 @@ class Day4MLPipelineTestCase(unittest.TestCase):
                 item.unlink(missing_ok=True)
 
     def test_saved_model_loads_and_matches_feature_order(self):
+        from modules.dataset_preprocessor import EXTENDED_NUMERIC_FEATURE_COLUMNS
+
         predictor = get_predictor(force_reload=True)
         self.assertTrue(predictor.loaded, f"Model failed to load: {predictor.load_error}")
-        self.assertEqual(predictor.feature_names, FEATURE_COLUMNS)
+        expected_cols = (
+            EXTENDED_NUMERIC_FEATURE_COLUMNS + CATEGORICAL_FEATURE_COLUMNS
+            if str(predictor.metadata.get("model_version", "")).startswith("2.")
+            else FEATURE_COLUMNS
+        )
+        self.assertEqual(predictor.feature_names, expected_cols)
         status = predictor.get_status()
         self.assertTrue(status["loaded"])
-        self.assertEqual(status["feature_count"], len(FEATURE_COLUMNS))
+        self.assertEqual(status["feature_count"], len(expected_cols))
         self.assertIsNotNone(status["model_name"])
 
     def test_prediction_for_benign_style_homepage_url(self):

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 4 ML Baseline)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 5 Improved ML)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 4 &bull; ML Baseline</span>
+      <span class="phase-pill">Day 5 &bull; Improved ML</span>
     </div>
   </header>
 
@@ -46,7 +46,7 @@
       <div class="hero-content">
         <div class="eyebrow">
           <span class="dot"></span>
-          Baseline ML URL Classifier + Offline Rule Analysis &mdash; Final QCRCL Novelty Not Active Yet
+          Tuned ML Classifier (42 Offline Features) + Rule-Based Checks &mdash; QCRCL Novelty Not Active Yet
         </div>
         <h1>
           Context-Route Consistency Learning for
@@ -298,10 +298,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 4</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 4</span>
           <div>
             <h3>Baseline ML Training, Evaluation &amp; Flask Integration</h3>
             <p>Logistic Regression, Random Forest, and HistGradientBoosting evaluated on 46,836 held-out test URLs with HTTPS ablation and live inference in Flask.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 5</span>
+          <div>
+            <h3>Error Analysis, Enhanced Features &amp; Model Tuning</h3>
+            <p>FP/FN error report, 10 new offline structural/TLD/entropy features (42 total), strict Train/Val/Test tuning, permutation importance, and improved explanations.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -333,9 +340,9 @@
           machine learning or novelty modules are introduced.
         </p>
         <div class="disclaimer-box">
-          <strong>Day 4 Transparency Notice:</strong> This build integrates a trained <em>baseline</em> URL classifier
-          alongside rule-based checks. This system provides a preliminary machine learning-based assessment and is
-          <strong>not</strong> a guarantee of website safety. The proposed QCRCL novelty is not implemented yet.
+          <strong>Day 5 Transparency Notice:</strong> Automated analysis cannot guarantee website safety.
+          This build pairs a tuned offline URL classifier with deterministic rule-based checks;
+          the proposed QCRCL context-route consistency novelty is not implemented yet.
         </div>
       </div>
     </section>
@@ -343,7 +350,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 4 &bull; ML Baseline Integrated)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 5 &bull; Tuned ML &amp; Error Analysis)</span>
       <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>

@@ -261,11 +261,36 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
         overall_level = str(analysis_result.get("risk_level", "info"))
         overall_note = "Derived from offline content classification and rule-based checks (ML URL classifier not applicable or unavailable)."
 
+    # Build plain-language explanation combining ML verdict + top suspicious indicators (kept distinct).
+    explanation_points = []
+    if ml_prediction.get("available"):
+        prob_val = ml_prediction.get("phishing_probability")
+        if ml_prediction.get("predicted_label") == "Phishing":
+            explanation_points.append(
+                f"The trained ML model classified this URL as Phishing "
+                + (f"(model score: {prob_val * 100:.1f}%, not a guaranteed real-world probability)." if prob_val is not None else ".")
+            )
+        else:
+            explanation_points.append(
+                f"The trained ML model classified this URL as Benign "
+                + (f"(model phishing score: {prob_val * 100:.1f}%, not a guarantee of safety)." if prob_val is not None else ".")
+            )
+
+    if analysis_result.get("indicators"):
+        for top_ind in analysis_result["indicators"][:3]:
+            explanation_points.append(f"{top_ind['name']}: {top_ind['explanation']}")
+    elif not explanation_points:
+        explanation_points.append(str(analysis_result.get("reasons", ["No suspicious offline indicators detected."])[0]))
+
     overall_assessment = {
         "label": overall_label,
         "level": overall_level,
         "note": overall_note,
-        "warning": "This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.",
+        "explanations": explanation_points,
+        "warning": (
+            "Automated analysis cannot guarantee website safety. "
+            "This system provides a preliminary machine learning-based and rule-based assessment only."
+        ),
     }
 
     file_size_kb = round(saved_path.stat().st_size / 1024, 1)
@@ -360,7 +385,7 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 4 — Baseline ML Training, Evaluation & Integration",
+            "phase": "Day 5 — Error Analysis, Improved Features & Tuned ML Model",
             "ai_model_loaded": bool(model_status["loaded"]),
             "ml_model_name": model_status["model_name"],
             "ml_model_version": model_status["model_version"],
