@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 5 Analysis)</title>
+  <title>Scan Result — QCRCL (Day 6 Analysis)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -32,6 +32,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="{{ url_for('index') }}">New Scan</a>
         <a href="#ml-assessment">ML vs Rules</a>
+        <a href="#domain-intel">Domain &amp; Redirects</a>
         <a href="#decoded">Decoded Payload</a>
         {% if result.features %}
         <a href="#features">URL Features</a>
@@ -39,7 +40,7 @@
         <a href="#indicators">Indicators</a>
       </nav>
 
-      <span class="phase-pill">Day 5 &bull; Analysis</span>
+      <span class="phase-pill">Day 6 &bull; Analysis</span>
     </div>
   </header>
 
@@ -242,6 +243,143 @@
         {% endif %}
       </div>
     </section>
+
+    <!-- Day 6: Domain Intelligence & Safe Redirect Analysis Section -->
+    {% if result.domain_intelligence or result.redirect_analysis %}
+    {% set di = result.domain_intelligence %}
+    {% set ra = result.redirect_analysis %}
+    <section id="domain-intel" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Domain Intelligence &amp; Redirect Analysis</h2>
+          <p class="card-desc">
+            Reported separately from ML probability and rule-based score to prevent double-counting.
+          </p>
+        </div>
+        <span class="status-chip {% if ra and ra.https_downgrade %}pill-fail{% elif di and di.domain_risk_level == 'high' %}pill-fail{% elif di and di.domain_risk_level == 'moderate' %}pill-warn{% else %}info-chip{% endif %}">
+          {{ ra.status_label if ra else di.domain_analysis_status }}
+        </span>
+      </div>
+
+      <div class="compare-grid">
+        <!-- Domain Intelligence Card -->
+        <div class="intel-subcard">
+          <div class="intel-head">
+            <h3>Domain &amp; Hostname Intelligence</h3>
+            <span class="check-pill pill-sev-{{ di.domain_risk_level if di else 'info' }}">
+              {{ (di.domain_risk_level if di else 'info') | upper }}
+            </span>
+          </div>
+
+          {% if di and di.domain_analysis_status == 'completed' %}
+          <dl class="kv-list intel-kv">
+            <div>
+              <dt>Normalized Hostname</dt>
+              <dd>{{ di.normalized_hostname }}</dd>
+            </div>
+            <div>
+              <dt>Registered Domain</dt>
+              <dd>{{ di.domain }}</dd>
+            </div>
+            <div>
+              <dt>Public Suffix</dt>
+              <dd>{{ di.domain_features.public_suffix or '(none)' }}</dd>
+            </div>
+            <div>
+              <dt>Subdomains / Length</dt>
+              <dd>{{ di.domain_features.subdomain_count }} / {{ di.domain_features.hostname_length }} chars</dd>
+            </div>
+          </dl>
+          <p class="intel-summary">{{ di.summary }}</p>
+
+          {% if di.suspicious_indicators %}
+          <ul class="intel-list">
+            {% for ind in di.suspicious_indicators %}
+            <li>
+              <span class="check-pill pill-sev-{{ ind.severity }}">{{ ind.severity | upper }}</span>
+              <span><strong>{{ ind.name }}:</strong> {{ ind.detail }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="empty-indicators"><p>No suspicious domain/hostname naming patterns observed.</p></div>
+          {% endif %}
+          {% else %}
+          <div class="empty-indicators"><p>{{ di.summary if di else 'Domain intelligence not applicable for non-URL QR content.' }}</p></div>
+          {% endif %}
+        </div>
+
+        <!-- Redirect Analysis Card -->
+        <div class="intel-subcard">
+          <div class="intel-head">
+            <h3>Safe Redirect Analysis</h3>
+            <span class="check-pill {% if ra and (ra.https_downgrade or ra.status == 'blocked_for_safety') %}pill-fail{% elif ra and (ra.hostname_changed or ra.excessive_redirects) %}pill-warn{% else %}pill-info{% endif %}">
+              {{ ra.status_label if ra else 'Not Run' }}
+            </span>
+          </div>
+
+          {% if ra %}
+          <dl class="kv-list intel-kv">
+            <div>
+              <dt>Original Hostname</dt>
+              <dd>{{ ra.original_hostname or '(none)' }}</dd>
+            </div>
+            <div>
+              <dt>Final Hostname</dt>
+              <dd>{{ ra.final_hostname or '(not probed)' }}</dd>
+            </div>
+            <div>
+              <dt>Redirect Count</dt>
+              <dd>{{ ra.redirect_count }} hop(s)</dd>
+            </div>
+          </dl>
+
+          {% if ra.https_downgrade %}
+          <div class="alert alert-error intel-alert" role="alert">
+            <span><strong>HTTPS Downgrade Warning:</strong> Redirect dropped encryption from HTTPS to plain HTTP.</span>
+          </div>
+          {% endif %}
+
+          {% if ra.hostname_changed %}
+          <div class="alert alert-warn intel-alert" role="alert">
+            <span><strong>Hostname Change Warning:</strong> Destination shifted from <code>{{ ra.original_hostname }}</code> to <code>{{ ra.final_hostname }}</code>.</span>
+          </div>
+          {% endif %}
+
+          <p class="intel-summary">{{ ra.summary }}</p>
+
+          {% if ra.redirect_chain %}
+          <div class="sub-block">
+            <h3>Redirect Chain (Plain Text — Never Auto-Opened)</h3>
+            <ol class="redirect-chain-list">
+              {% for hop in ra.redirect_chain %}
+              <li>
+                <span class="hop-code">Hop {{ hop.hop }} &bull; HTTP {{ hop.status_code }}</span>
+                <code>{{ hop.url }}</code>
+                {% if hop.location %}
+                <small>&rarr; Location: <code>{{ hop.location }}</code></small>
+                {% endif %}
+              </li>
+              {% endfor %}
+            </ol>
+          </div>
+          {% endif %}
+
+          {% if ra.indicators %}
+          <ul class="intel-list">
+            {% for ind in ra.indicators %}
+            <li>
+              <span class="check-pill pill-sev-{{ ind.severity }}">{{ ind.severity | upper }}</span>
+              <span><strong>{{ ind.name }}:</strong> {{ ind.detail }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
 
     <!-- Main Two-Column Grid -->
     <section id="decoded" class="result-grid">
@@ -633,7 +771,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 5 &bull; Tuned ML &amp; Rules)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 6 &bull; Domain &amp; Redirect Analysis)</span>
       <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>

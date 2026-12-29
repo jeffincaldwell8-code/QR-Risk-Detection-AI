@@ -1,6 +1,6 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 5 — Error Analysis, Feature Improvement & Model Tuning**
+> **Phase Status:** **Day 6 — Domain Intelligence & Safe Redirect Analysis**
 > Active model: **`Tuned Random Forest (42f)`** (`2.0.0-day5-improved`, `models/phishing_url_model.pkl`, `2.647 MB`).
 > **Day 4 baseline preserved:** `models/day4_baseline_model.pkl` & `models/day4_model_metadata.json`.
 > Automated analysis cannot guarantee website safety. **The proposed QCRCL novelty is not implemented yet.**
@@ -26,6 +26,11 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
   - Compared 5 candidates on Validation and evaluated the winner **once** on the locked Test set
   - Generated confusion matrix, validation comparison, and **permutation feature importance** charts
   - Added plain-language **"Simple Explanation of This Result"** + extended Day 5 feature signals to the Flask result page
+- **Day 6 — Domain Intelligence & Safe Redirect Analysis:**
+  - Offline domain/hostname intelligence module (`modules/domain_intelligence.py`) reusing `url_feature_extractor.py` (zero paid APIs, no double-counting)
+  - Opt-in SSRF-hardened redirect analyzer (`modules/redirect_analyzer.py`): HTTP/HTTPS only, `4s` timeout, max `5` hops, `16 KB` body cap, blocks localhost/private/link-local/cloud metadata IPs and IPv4-mapped IPv6 on every hop, detects hostname changes, shortener redirects, loops, and **HTTPS-to-HTTP downgrades**
+  - Integrated **Domain Intelligence & Redirect Analysis** dashboard panel and opt-in checkbox (`name="check_redirects"`, default off so offline scans stay instant)
+  - Report: [reports/day6_domain_redirect_analysis.md](reports/day6_domain_redirect_analysis.md)
 
 ---
 
@@ -93,4 +98,4 @@ py -m pip install -r requirements.txt
 1. **Run Day 4 error analysis:** `py scripts/analyze_errors.py`
 2. **Run Day 5 feature extraction, tuning & evaluation:** `py -u scripts/train_day5.py`
 3. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
-4. **Run all 58 automated tests:** `py -m unittest discover -s tests -v`
+4. **Run all 76 automated tests (Days 1–6):** `py -m unittest discover -s tests -v`

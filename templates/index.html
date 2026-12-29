@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 5 Improved ML)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 6 Domain &amp; Redirect Analysis)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 5 &bull; Improved ML</span>
+      <span class="phase-pill">Day 6 &bull; Domain &amp; Redirect</span>
     </div>
   </header>
 
@@ -178,6 +178,16 @@
           </div>
 
           <!-- Action Bar -->
+          <div class="redirect-opt-row">
+            <label class="toggle-option" for="checkRedirectsToggle">
+              <input type="checkbox" id="checkRedirectsToggle" name="check_redirects" value="1" />
+              <span>
+                <strong>Optional: Run safe redirect analysis</strong>
+                <small>Checks HTTP/HTTPS redirects (max 5 hops, 4s timeout, blocks localhost/private IPs &amp; metadata endpoints, no JS).</small>
+              </span>
+            </label>
+          </div>
+
           <div class="form-actions">
             <div class="safety-note">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -305,10 +315,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 5</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 5</span>
           <div>
             <h3>Error Analysis, Enhanced Features &amp; Model Tuning</h3>
             <p>FP/FN error report, 10 new offline structural/TLD/entropy features (42 total), strict Train/Val/Test tuning, permutation importance, and improved explanations.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 6</span>
+          <div>
+            <h3>Domain Intelligence &amp; Safe Redirect Analysis</h3>
+            <p>Offline hostname/domain intelligence plus opt-in, SSRF-hardened hop-by-hop redirect tracing with hostname change and HTTPS downgrade warnings.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -350,7 +367,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 5 &bull; Tuned ML &amp; Error Analysis)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 6 &bull; Domain &amp; Redirect Analysis)</span>
       <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>

@@ -1,4 +1,4 @@
-"""QCRCL backend modules (Day 1–Day 5).
+"""QCRCL backend modules (Day 1–Day 6).
 
 Modules:
     qr_decoder: Decode QR codes from uploaded images using OpenCV (optional pyzbar fallback).
@@ -10,4 +10,6 @@ Modules:
     dataset_analysis: Day 3 real statistics, Matplotlib/Seaborn plots & Markdown reporting.
     ml_trainer: Day 4 baseline ML training, comparison, HTTPS ablation & artifact saving.
     ml_predictor: Day 4/5 cached scikit-learn pipeline inference for Flask integration.
+    domain_intelligence: Day 6 offline domain and hostname intelligence analysis.
+    redirect_analyzer: Day 6 SSRF-hardened, opt-in hop-by-hop redirect chain inspector.
 """

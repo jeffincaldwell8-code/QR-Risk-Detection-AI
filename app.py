@@ -31,8 +31,10 @@ from PIL import Image, UnidentifiedImageError
 from werkzeug.utils import secure_filename
 
 from modules.dataset_analysis import load_summary_json
+from modules.domain_intelligence import analyze_domain_intelligence
 from modules.ml_predictor import get_predictor
 from modules.qr_decoder import decode_qr_image
+from modules.redirect_analyzer import analyze_redirects
 from modules.risk_analyzer import analyze_preliminary_risk
 from modules.url_analyzer import analyze_url_risk
 from modules.url_feature_extractor import extract_url_features
@@ -182,14 +184,16 @@ def _save_validated_upload(file_storage) -> Tuple[Optional[Path], Optional[str],
     return saved_path, stored_filename, original_name, None
 
 
-def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optional[str], int]:
-    """Execute the full upload -> decode -> validate -> feature extract -> analyze pipeline.
+def _run_day1_pipeline(
+    file_storage,
+    check_redirects: bool = False,
+) -> Tuple[Optional[Dict[str, object]], Optional[str], int]:
+    """Execute the full Day 1–6 QR inspection pipeline.
 
-    Preserves Day 1 output keys (``decode``, ``validation``, ``risk``) and adds
-    Day 2 keys (``features``, ``analysis``) cleanly.
-
-    Returns:
-        Tuple of (result_dict, error_message, http_status_code).
+    Preserves Day 1–5 output keys (``decode``, ``validation``, ``risk``,
+    ``features``, ``ml_prediction``, ``analysis``, ``overall``) and adds
+    Day 6 keys (``domain_intelligence``, ``redirect_analysis``) without
+    double-counting features or changing the Day 5 ML feature schema.
     """
     saved_path, stored_filename, original_name, upload_error = _save_validated_upload(file_storage)
     if upload_error or saved_path is None or stored_filename is None:
@@ -234,12 +238,26 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
 
     analysis_result = analyze_url_risk(validation_result, url_features)
 
-    # Overall preliminary security assessment clearly combining (not mixing) ML + Rules.
+    # Day 6: Domain intelligence (offline) + optional SSRF-safe redirect analysis.
+    if is_url_candidate:
+        target_url = str(validation_result.get("normalized_url") or validation_result.get("raw_content", decoded_text))
+        domain_intel = analyze_domain_intelligence(target_url, extracted_features=url_features)
+        redirect_info = analyze_redirects(target_url, enabled=check_redirects)
+    else:
+        domain_intel = analyze_domain_intelligence("", extracted_features=None)
+        redirect_info = analyze_redirects("", enabled=False)
+
+    # Overall preliminary security assessment clearly combining (not double-counting) ML + Rules + Runtime Redirects.
     if ml_prediction.get("available") and analysis_result.get("is_url_scored"):
         ml_lvl = str(ml_prediction.get("ml_risk_level", "low"))
         rule_lvl = str(analysis_result.get("risk_level", "low"))
         severity_rank = {"info": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
         highest_rank = max(severity_rank.get(ml_lvl, 0), severity_rank.get(rule_lvl, 0))
+        # Only genuinely NEW runtime redirect signals can elevate overall concern here.
+        if redirect_info.get("https_downgrade"):
+            highest_rank = max(highest_rank, 3)
+        elif redirect_info.get("excessive_redirects") or redirect_info.get("status") == "blocked_for_safety":
+            highest_rank = max(highest_rank, 2)
         if highest_rank >= 4 or (ml_lvl == "high" and rule_lvl == "high"):
             overall_label = "High / Critical Preliminary Alert"
             overall_level = "critical" if highest_rank >= 4 else "high"
@@ -253,8 +271,10 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
             overall_label = "Low Preliminary Risk"
             overall_level = "low"
         overall_note = (
-            f"Combined preliminary status taking the higher concern between the baseline ML prediction "
-            f"({ml_prediction['predicted_label']}) and the rule-based analysis ({analysis_result['classification']})."
+            f"Combined preliminary status taking the higher concern across the ML prediction "
+            f"({ml_prediction['predicted_label']}), rule-based analysis ({analysis_result['classification']}), "
+            f"and runtime redirect status ({redirect_info['status_label']}). "
+            f"Domain intelligence indicators are reported separately to avoid double-counting."
         )
     else:
         overall_label = str(analysis_result.get("classification", "Informational"))
@@ -279,6 +299,13 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
     if analysis_result.get("indicators"):
         for top_ind in analysis_result["indicators"][:3]:
             explanation_points.append(f"{top_ind['name']}: {top_ind['explanation']}")
+
+    if redirect_info.get("https_downgrade"):
+        explanation_points.append("Redirect Alert: Detected an HTTPS-to-HTTP downgrade along the redirect chain.")
+    elif redirect_info.get("shortener_redirect_detected"):
+        explanation_points.append(
+            f"Redirect Alert: Shortener '{redirect_info['original_hostname']}' redirected to '{redirect_info['final_hostname']}'."
+        )
     elif not explanation_points:
         explanation_points.append(str(analysis_result.get("reasons", ["No suspicious offline indicators detected."])[0]))
 
@@ -312,6 +339,8 @@ def _run_day1_pipeline(file_storage) -> Tuple[Optional[Dict[str, object]], Optio
         "features": url_features,
         "ml_prediction": ml_prediction,
         "analysis": analysis_result,
+        "domain_intelligence": domain_intel,
+        "redirect_analysis": redirect_info,
         "overall": overall_assessment,
     }
     return payload, None, 200
@@ -336,7 +365,10 @@ def index():
 def scan():
     """Handle QR image upload form submission and render the preliminary result page."""
     file_storage = request.files.get("qr_image")
-    result, error_message, status_code = _run_day1_pipeline(file_storage)
+    check_redirects = request.form.get("check_redirects", "").lower() in ("1", "true", "on", "yes")
+    result, error_message, status_code = _run_day1_pipeline(
+        file_storage, check_redirects=check_redirects
+    )
 
     if error_message or result is None:
         return (
@@ -361,9 +393,12 @@ def result_redirect():
 
 @app.route("/api/scan", methods=["POST"])
 def api_scan():
-    """JSON API endpoint running the same Day 1 pipeline for testing and integration."""
+    """JSON API endpoint running the full Day 1–6 pipeline for testing and integration."""
     file_storage = request.files.get("qr_image")
-    result, error_message, status_code = _run_day1_pipeline(file_storage)
+    check_redirects = request.form.get("check_redirects", "").lower() in ("1", "true", "on", "yes")
+    result, error_message, status_code = _run_day1_pipeline(
+        file_storage, check_redirects=check_redirects
+    )
     if error_message or result is None:
         return jsonify({"success": False, "error": error_message}), status_code
     return jsonify({"success": True, "data": result}), 200
@@ -385,7 +420,7 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 5 — Error Analysis, Improved Features & Tuned ML Model",
+            "phase": "Day 6 — Domain Intelligence & Safe Redirect Analysis",
             "ai_model_loaded": bool(model_status["loaded"]),
             "ml_model_name": model_status["model_name"],
             "ml_model_version": model_status["model_version"],
