@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 6 Domain &amp; Redirect Analysis)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 7 Explainable Analysis)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 6 &bull; Domain &amp; Redirect</span>
+      <span class="phase-pill">Day 7 &bull; Explainable Risk</span>
     </div>
   </header>
 
@@ -178,12 +178,19 @@
           </div>
 
           <!-- Action Bar -->
-          <div class="redirect-opt-row">
+          <div class="redirect-opt-row opt-stack">
             <label class="toggle-option" for="checkRedirectsToggle">
               <input type="checkbox" id="checkRedirectsToggle" name="check_redirects" value="1" />
               <span>
                 <strong>Optional: Run safe redirect analysis</strong>
                 <small>Checks HTTP/HTTPS redirects (max 5 hops, 4s timeout, blocks localhost/private IPs &amp; metadata endpoints, no JS).</small>
+              </span>
+            </label>
+            <label class="toggle-option" for="checkWebsiteToggle">
+              <input type="checkbox" id="checkWebsiteToggle" name="check_website_content" value="1" />
+              <span>
+                <strong>Optional: Inspect website HTML content safely</strong>
+                <small>HTML-only (256 KB cap, 5s timeout, no JavaScript, no form submission, blocks private/internal IPs).</small>
               </span>
             </label>
           </div>
@@ -322,10 +329,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 6</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 6</span>
           <div>
             <h3>Domain Intelligence &amp; Safe Redirect Analysis</h3>
             <p>Offline hostname/domain intelligence plus opt-in, SSRF-hardened hop-by-hop redirect tracing with hostname change and HTTPS downgrade warnings.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 7</span>
+          <div>
+            <h3>Website Content Analysis &amp; Explainable Risk Assessment</h3>
+            <p>Opt-in safe HTML inspection (BeautifulSoup: title, meta, links, forms, password/login indicators) and deduplicated evidence-based explanations.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -367,7 +381,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 6 &bull; Domain &amp; Redirect Analysis)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 7 &bull; Website Analysis &amp; Explainability)</span>
       <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>

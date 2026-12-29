@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 6 Analysis)</title>
+  <title>Scan Result — QCRCL (Day 7 Explainable Report)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -33,14 +33,11 @@
         <a href="{{ url_for('index') }}">New Scan</a>
         <a href="#ml-assessment">ML vs Rules</a>
         <a href="#domain-intel">Domain &amp; Redirects</a>
-        <a href="#decoded">Decoded Payload</a>
-        {% if result.features %}
-        <a href="#features">URL Features</a>
-        {% endif %}
-        <a href="#indicators">Indicators</a>
+        <a href="#website-content">Website HTML</a>
+        <a href="#explanations">Explanations</a>
       </nav>
 
-      <span class="phase-pill">Day 6 &bull; Analysis</span>
+      <span class="phase-pill">Day 7 &bull; Explainable</span>
     </div>
   </header>
 
@@ -64,7 +61,7 @@
       </svg>
       <span>
         <strong>Automated Analysis Warning:</strong>
-        Automated analysis cannot guarantee website safety. This system provides a preliminary machine learning-based assessment and is not a guarantee of website safety.
+        Automated analysis cannot guarantee website safety. Do not enter credentials or sensitive information into suspicious websites.
         The proposed QCRCL context-route consistency novelty is <em>not</em> active yet.
       </span>
     </div>
@@ -377,6 +374,126 @@
           {% endif %}
           {% endif %}
         </div>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- Day 7: Website Content Analysis Section -->
+    {% if result.website_content %}
+    {% set wc = result.website_content %}
+    <section id="website-content" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Website Content Analysis</h2>
+          <p class="card-desc">
+            Opt-in HTML-only inspection (no JavaScript, no form submission, 256 KB cap, SSRF-guarded).
+          </p>
+        </div>
+        <span class="status-chip {% if wc.status_code == 'completed' %}chip-pass{% else %}info-chip{% endif %}">
+          {{ wc.analysis_status }}
+        </span>
+      </div>
+
+      {% if wc.status_code == 'completed' %}
+      <dl class="kv-list intel-kv">
+        <div>
+          <dt>Website Title</dt>
+          <dd>{{ wc.website_title or '(missing / empty)' }}</dd>
+        </div>
+        <div>
+          <dt>Meta Description</dt>
+          <dd>{{ wc.meta_description or '(none provided)' }}</dd>
+        </div>
+      </dl>
+
+      <div class="feature-metrics-grid web-metrics-grid">
+        <div class="metric-tile">
+          <span class="metric-label">Visible Text Chars</span>
+          <strong class="metric-value">{{ wc.page_text_length }}</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Total Links</span>
+          <strong class="metric-value">{{ wc.total_links }}</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">External Links</span>
+          <strong class="metric-value">{{ wc.external_links }}</strong>
+          <span class="metric-sub">{{ "%.0f"|format(wc.external_link_ratio * 100) }}% of links</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">HTML Forms</span>
+          <strong class="metric-value">{{ wc.form_count }}</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Password Fields</span>
+          <strong class="metric-value">{{ wc.password_fields }}</strong>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">Email / Hidden / Iframe</span>
+          <strong class="metric-value">{{ wc.email_fields }}/{{ wc.hidden_fields }}/{{ wc.iframe_count }}</strong>
+        </div>
+      </div>
+
+      {% if wc.login_keywords or wc.payment_keywords or wc.urgent_keywords %}
+      <div class="sub-block">
+        <h3>Content Keyword Observations</h3>
+        <div class="keyword-chips">
+          {% for kw in wc.login_keywords %}
+          <span class="kw-chip">login: {{ kw }}</span>
+          {% endfor %}
+          {% for kw in wc.payment_keywords %}
+          <span class="kw-chip">payment: {{ kw }}</span>
+          {% endfor %}
+          {% for kw in wc.urgent_keywords %}
+          <span class="kw-chip kw-urgent">urgent: {{ kw }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if wc.suspicious_indicators %}
+      <div class="sub-block">
+        <h3>Contextual Website Indicators</h3>
+        <ul class="intel-list">
+          {% for ind in wc.suspicious_indicators %}
+          <li>
+            <span class="check-pill pill-sev-{{ ind.severity }}">{{ ind.severity | upper }}</span>
+            <span><strong>{{ ind.name }}:</strong> {{ ind.detail }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% else %}
+      <div class="empty-indicators">
+        <p><strong>{{ wc.analysis_status }}</strong> {% if wc.error %}&mdash; {{ wc.error }}{% endif %}</p>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <!-- Day 7: Deduplicated Evidence-Based Explanations Card -->
+    {% if result.explanation_report %}
+    {% set er = result.explanation_report %}
+    <section id="explanations" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Evidence-Based Risk Explanations</h2>
+          <p class="card-desc">
+            Deduplicated findings across ML, Rules, Domain Intelligence, Redirects, and Website Content (no double-counting).
+          </p>
+        </div>
+        <span class="status-chip info-chip">{{ er.indicator_count }} Unique Signal(s)</span>
+      </div>
+
+      <ul class="explain-list explain-cards">
+        {% for line in er.explanations %}
+        <li>{{ line }}</li>
+        {% endfor %}
+      </ul>
+
+      <div class="disclaimer-box" style="margin-top: 1rem;">
+        <strong>Safety Reminder:</strong> {{ er.safety_warning }}
       </div>
     </section>
     {% endif %}
@@ -771,7 +888,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 6 &bull; Domain &amp; Redirect Analysis)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 7 &bull; Website Content &amp; Explainability)</span>
       <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>

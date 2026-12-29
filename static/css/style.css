@@ -1784,6 +1784,37 @@ body {
   margin-bottom: 0.2rem;
 }
 
+/* Day 7 Website Content & Evidence-Based Explanations */
+.opt-stack {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.web-metrics-grid {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.kw-urgent {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+.explain-cards li {
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(11, 18, 32, 0.6);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  color: var(--text-primary);
+  list-style-position: inside;
+}
+
+@media (max-width: 960px) {
+  .web-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .upload-grid,

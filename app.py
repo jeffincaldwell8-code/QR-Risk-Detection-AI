@@ -36,9 +36,11 @@ from modules.ml_predictor import get_predictor
 from modules.qr_decoder import decode_qr_image
 from modules.redirect_analyzer import analyze_redirects
 from modules.risk_analyzer import analyze_preliminary_risk
+from modules.risk_explanation import build_risk_explanation
 from modules.url_analyzer import analyze_url_risk
 from modules.url_feature_extractor import extract_url_features
 from modules.url_validator import validate_qr_content
+from modules.website_content_analyzer import analyze_website_content
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -187,13 +189,12 @@ def _save_validated_upload(file_storage) -> Tuple[Optional[Path], Optional[str],
 def _run_day1_pipeline(
     file_storage,
     check_redirects: bool = False,
+    check_website_content: bool = False,
 ) -> Tuple[Optional[Dict[str, object]], Optional[str], int]:
-    """Execute the full Day 1–6 QR inspection pipeline.
+    """Execute the full Day 1–7 QR inspection pipeline.
 
-    Preserves Day 1–5 output keys (``decode``, ``validation``, ``risk``,
-    ``features``, ``ml_prediction``, ``analysis``, ``overall``) and adds
-    Day 6 keys (``domain_intelligence``, ``redirect_analysis``) without
-    double-counting features or changing the Day 5 ML feature schema.
+    Preserves all Day 1–6 output keys and adds ``website_content`` and
+    ``explanation_report`` cleanly without double-counting duplicate signals.
     """
     saved_path, stored_filename, original_name, upload_error = _save_validated_upload(file_storage)
     if upload_error or saved_path is None or stored_filename is None:
@@ -243,81 +244,53 @@ def _run_day1_pipeline(
         target_url = str(validation_result.get("normalized_url") or validation_result.get("raw_content", decoded_text))
         domain_intel = analyze_domain_intelligence(target_url, extracted_features=url_features)
         redirect_info = analyze_redirects(target_url, enabled=check_redirects)
+        # Day 7: Optional safe website HTML content inspection (SSRF-guarded, no JS/forms).
+        dom_feats = domain_intel.get("domain_features") or {}
+        domain_suspicious = (
+            str(domain_intel.get("domain_risk_level")) in ("moderate", "high")
+            or str(analysis_result.get("risk_level")) in ("moderate", "high", "critical")
+        )
+        hostname_unusual = bool(
+            dom_feats.get("is_ip_address")
+            or dom_feats.get("is_punycode")
+            or dom_feats.get("brand_impersonation_detected")
+            or dom_feats.get("has_suspicious_tld")
+            or dom_feats.get("is_shortener")
+        )
+        redirected_suspicious = bool(
+            redirect_info.get("https_downgrade")
+            or redirect_info.get("shortener_redirect_detected")
+            or redirect_info.get("excessive_redirects")
+        )
+        inspect_target = str(redirect_info.get("final_url") or target_url)
+        website_content = analyze_website_content(
+            inspect_target,
+            enabled=check_website_content,
+            domain_suspicious=domain_suspicious,
+            hostname_unusual=hostname_unusual,
+            redirected_suspicious=redirected_suspicious,
+        )
     else:
         domain_intel = analyze_domain_intelligence("", extracted_features=None)
         redirect_info = analyze_redirects("", enabled=False)
+        website_content = analyze_website_content("", enabled=False)
 
-    # Overall preliminary security assessment clearly combining (not double-counting) ML + Rules + Runtime Redirects.
-    if ml_prediction.get("available") and analysis_result.get("is_url_scored"):
-        ml_lvl = str(ml_prediction.get("ml_risk_level", "low"))
-        rule_lvl = str(analysis_result.get("risk_level", "low"))
-        severity_rank = {"info": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
-        highest_rank = max(severity_rank.get(ml_lvl, 0), severity_rank.get(rule_lvl, 0))
-        # Only genuinely NEW runtime redirect signals can elevate overall concern here.
-        if redirect_info.get("https_downgrade"):
-            highest_rank = max(highest_rank, 3)
-        elif redirect_info.get("excessive_redirects") or redirect_info.get("status") == "blocked_for_safety":
-            highest_rank = max(highest_rank, 2)
-        if highest_rank >= 4 or (ml_lvl == "high" and rule_lvl == "high"):
-            overall_label = "High / Critical Preliminary Alert"
-            overall_level = "critical" if highest_rank >= 4 else "high"
-        elif highest_rank == 3:
-            overall_label = "High Preliminary Alert"
-            overall_level = "high"
-        elif highest_rank == 2:
-            overall_label = "Moderate Preliminary Caution"
-            overall_level = "moderate"
-        else:
-            overall_label = "Low Preliminary Risk"
-            overall_level = "low"
-        overall_note = (
-            f"Combined preliminary status taking the higher concern across the ML prediction "
-            f"({ml_prediction['predicted_label']}), rule-based analysis ({analysis_result['classification']}), "
-            f"and runtime redirect status ({redirect_info['status_label']}). "
-            f"Domain intelligence indicators are reported separately to avoid double-counting."
-        )
-    else:
-        overall_label = str(analysis_result.get("classification", "Informational"))
-        overall_level = str(analysis_result.get("risk_level", "info"))
-        overall_note = "Derived from offline content classification and rule-based checks (ML URL classifier not applicable or unavailable)."
-
-    # Build plain-language explanation combining ML verdict + top suspicious indicators (kept distinct).
-    explanation_points = []
-    if ml_prediction.get("available"):
-        prob_val = ml_prediction.get("phishing_probability")
-        if ml_prediction.get("predicted_label") == "Phishing":
-            explanation_points.append(
-                f"The trained ML model classified this URL as Phishing "
-                + (f"(model score: {prob_val * 100:.1f}%, not a guaranteed real-world probability)." if prob_val is not None else ".")
-            )
-        else:
-            explanation_points.append(
-                f"The trained ML model classified this URL as Benign "
-                + (f"(model phishing score: {prob_val * 100:.1f}%, not a guarantee of safety)." if prob_val is not None else ".")
-            )
-
-    if analysis_result.get("indicators"):
-        for top_ind in analysis_result["indicators"][:3]:
-            explanation_points.append(f"{top_ind['name']}: {top_ind['explanation']}")
-
-    if redirect_info.get("https_downgrade"):
-        explanation_points.append("Redirect Alert: Detected an HTTPS-to-HTTP downgrade along the redirect chain.")
-    elif redirect_info.get("shortener_redirect_detected"):
-        explanation_points.append(
-            f"Redirect Alert: Shortener '{redirect_info['original_hostname']}' redirected to '{redirect_info['final_hostname']}'."
-        )
-    elif not explanation_points:
-        explanation_points.append(str(analysis_result.get("reasons", ["No suspicious offline indicators detected."])[0]))
+    # Day 7: Explainable Risk Assessment Engine (deduplicated evidence across all modules).
+    explanation_report = build_risk_explanation(
+        validation=validation_result,
+        ml_prediction=ml_prediction,
+        url_analysis=analysis_result,
+        domain_intelligence=domain_intel,
+        redirect_analysis=redirect_info,
+        website_content=website_content,
+    )
 
     overall_assessment = {
-        "label": overall_label,
-        "level": overall_level,
-        "note": overall_note,
-        "explanations": explanation_points,
-        "warning": (
-            "Automated analysis cannot guarantee website safety. "
-            "This system provides a preliminary machine learning-based and rule-based assessment only."
-        ),
+        "label": explanation_report["final_risk_category"],
+        "level": explanation_report["final_risk_level"],
+        "note": explanation_report["overall_note"],
+        "explanations": explanation_report["explanations"],
+        "warning": explanation_report["safety_warning"],
     }
 
     file_size_kb = round(saved_path.stat().st_size / 1024, 1)
@@ -341,6 +314,8 @@ def _run_day1_pipeline(
         "analysis": analysis_result,
         "domain_intelligence": domain_intel,
         "redirect_analysis": redirect_info,
+        "website_content": website_content,
+        "explanation_report": explanation_report,
         "overall": overall_assessment,
     }
     return payload, None, 200
@@ -366,8 +341,11 @@ def scan():
     """Handle QR image upload form submission and render the preliminary result page."""
     file_storage = request.files.get("qr_image")
     check_redirects = request.form.get("check_redirects", "").lower() in ("1", "true", "on", "yes")
+    check_website = request.form.get("check_website_content", "").lower() in ("1", "true", "on", "yes")
     result, error_message, status_code = _run_day1_pipeline(
-        file_storage, check_redirects=check_redirects
+        file_storage,
+        check_redirects=check_redirects,
+        check_website_content=check_website,
     )
 
     if error_message or result is None:
@@ -393,11 +371,14 @@ def result_redirect():
 
 @app.route("/api/scan", methods=["POST"])
 def api_scan():
-    """JSON API endpoint running the full Day 1–6 pipeline for testing and integration."""
+    """JSON API endpoint running the full Day 1–7 pipeline for testing and integration."""
     file_storage = request.files.get("qr_image")
     check_redirects = request.form.get("check_redirects", "").lower() in ("1", "true", "on", "yes")
+    check_website = request.form.get("check_website_content", "").lower() in ("1", "true", "on", "yes")
     result, error_message, status_code = _run_day1_pipeline(
-        file_storage, check_redirects=check_redirects
+        file_storage,
+        check_redirects=check_redirects,
+        check_website_content=check_website,
     )
     if error_message or result is None:
         return jsonify({"success": False, "error": error_message}), status_code
@@ -420,7 +401,7 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 6 — Domain Intelligence & Safe Redirect Analysis",
+            "phase": "Day 7 — Website Content Analysis & Explainable Risk Assessment",
             "ai_model_loaded": bool(model_status["loaded"]),
             "ml_model_name": model_status["model_name"],
             "ml_model_version": model_status["model_version"],
