@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 7 Explainable Report)</title>
+  <title>Scan Result — QCRCL (Day 8 QCRCL Foundation)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -31,13 +31,13 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a href="{{ url_for('index') }}">New Scan</a>
+        <a href="#qcrcl-analysis">QCRCL</a>
         <a href="#ml-assessment">ML vs Rules</a>
         <a href="#domain-intel">Domain &amp; Redirects</a>
         <a href="#website-content">Website HTML</a>
-        <a href="#explanations">Explanations</a>
       </nav>
 
-      <span class="phase-pill">Day 7 &bull; Explainable</span>
+      <span class="phase-pill">Day 8 &bull; QCRCL</span>
     </div>
   </header>
 
@@ -62,7 +62,7 @@
       <span>
         <strong>Automated Analysis Warning:</strong>
         Automated analysis cannot guarantee website safety. Do not enter credentials or sensitive information into suspicious websites.
-        The proposed QCRCL context-route consistency novelty is <em>not</em> active yet.
+        The Day 8 QCRCL consistency module is a rule-based research foundation (not yet trained or scientifically validated).
       </span>
     </div>
 
@@ -143,6 +143,63 @@
         <button type="button" id="downloadReportBtn" class="btn-secondary">Download JSON Report</button>
       </div>
     </section>
+
+    <!-- Day 8: QCRCL Context-Route Consistency Analysis Foundation -->
+    {% if result.qcrcl %}
+    {% set qc = result.qcrcl.context %}
+    {% set cp = result.qcrcl.context_purpose %}
+    {% set dp = result.qcrcl.destination_purpose %}
+    {% set cs = result.qcrcl.consistency %}
+    {% set qe = result.qcrcl.explanation %}
+    <section id="qcrcl-analysis" class="glass-card section-card qcrcl-card">
+      <div class="card-header compact">
+        <div>
+          <h2>QCRCL Context-Route Consistency Analysis <small class="sub-tag">(Separate from ML Model)</small></h2>
+          <p class="card-desc">
+            {{ cs.score_direction }}
+          </p>
+        </div>
+        <span class="status-chip {% if cs.consistency_status == 'Likely Context-Route Match' %}chip-pass{% elif cs.consistency_status == 'Potential Context-Route Mismatch' %}pill-fail{% elif cs.consistency_status == 'Partial / Review Recommended' %}pill-warn{% else %}info-chip{% endif %}">
+          {{ cs.consistency_status }}
+        </span>
+      </div>
+
+      <div class="domain-strip">
+        <div class="domain-pill">
+          <span class="component-key">Context Source</span>
+          <span class="component-val">{{ qc.context_source }}</span>
+        </div>
+        <div class="domain-pill">
+          <span class="component-key">Context Purpose</span>
+          <span class="component-val">{{ cp.detected_purpose }}</span>
+        </div>
+        <div class="domain-pill">
+          <span class="component-key">Destination Purpose</span>
+          <span class="component-val">{{ dp.detected_purpose }}</span>
+        </div>
+        <div class="domain-pill highlight-domain">
+          <span class="component-key">Consistency Score (100=Match)</span>
+          <span class="component-val">{% if cs.consistency_score is not none %}{{ cs.consistency_score }} / 100{% else %}N/A (Insufficient){% endif %}</span>
+        </div>
+      </div>
+
+      {% if qc.context_available %}
+      <p class="intel-summary"><strong>Extracted Context:</strong> {{ qc.context_text }}</p>
+      {% else %}
+      <p class="intel-summary"><strong>Context Status:</strong> {{ qc.extraction_status }}</p>
+      {% endif %}
+
+      <ul class="explain-list explain-cards">
+        {% for line in qe.explanations %}
+        <li>{{ line }}</li>
+        {% endfor %}
+      </ul>
+
+      <div class="disclaimer-box" style="margin-top: 0.9rem;">
+        <strong>QCRCL Day 8 Note:</strong> {{ cs.disclaimer }}
+      </div>
+    </section>
+    {% endif %}
 
     <!-- Day 4: Side-by-Side Comparison: 1. ML Prediction vs 2. Rule-Based Analysis -->
     <section id="ml-assessment" class="compare-grid">
@@ -888,7 +945,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 7 &bull; Website Content &amp; Explainability)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 8 &bull; Context-Route Consistency Foundation)</span>
       <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>

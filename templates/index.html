@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — QR Code Risk Detection (Day 7 Explainable Analysis)</title>
+  <title>QCRCL — QR Code Risk Detection (Day 8 QCRCL Foundation)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 7 &bull; Explainable Risk</span>
+      <span class="phase-pill">Day 8 &bull; QCRCL Foundation</span>
     </div>
   </header>
 
@@ -193,6 +193,19 @@
                 <small>HTML-only (256 KB cap, 5s timeout, no JavaScript, no form submission, blocks private/internal IPs).</small>
               </span>
             </label>
+            <div class="context-input-wrap">
+              <label for="manualContextInput">
+                <strong>Optional: QR Poster / Surrounding Context Text</strong>
+                <small>Leave blank to attempt automatic OCR from the uploaded image. Provide text manually if your image is QR-only or Tesseract is not installed.</small>
+              </label>
+              <textarea
+                id="manualContextInput"
+                name="manual_context"
+                rows="2"
+                maxlength="1000"
+                placeholder="Example: Scan to register for a college event"
+              ></textarea>
+            </div>
           </div>
 
           <div class="form-actions">
@@ -336,10 +349,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 7</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 7</span>
           <div>
             <h3>Website Content Analysis &amp; Explainable Risk Assessment</h3>
             <p>Opt-in safe HTML inspection (BeautifulSoup: title, meta, links, forms, password/login indicators) and deduplicated evidence-based explanations.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 8</span>
+          <div>
+            <h3>QCRCL Context-Route Consistency Foundation</h3>
+            <p>QR context extraction (optional OCR / manual), context &amp; destination purpose classification, configurable 0&ndash;100 consistency analysis, and grounded explanations.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -381,7 +401,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 7 &bull; Website Analysis &amp; Explainability)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 8 &bull; Context-Route Consistency Foundation)</span>
       <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>

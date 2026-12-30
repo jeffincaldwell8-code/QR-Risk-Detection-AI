@@ -1815,6 +1815,53 @@ body {
   }
 }
 
+/* Day 8 QCRCL Context-Route Consistency */
+.context-input-wrap {
+  display: grid;
+  gap: 0.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.context-input-wrap strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--text-primary);
+}
+
+.context-input-wrap small {
+  display: block;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.context-input-wrap textarea {
+  width: 100%;
+  resize: vertical;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(6, 11, 20, 0.82);
+  color: var(--text-primary);
+  padding: 0.6rem 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+}
+
+.context-input-wrap textarea:focus {
+  outline: none;
+  border-color: var(--accent-cyan);
+}
+
+.qcrcl-card {
+  border-color: rgba(34, 211, 238, 0.35);
+}
+
+.sub-tag {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .upload-grid,

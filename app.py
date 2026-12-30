@@ -30,9 +30,14 @@ from flask import (
 from PIL import Image, UnidentifiedImageError
 from werkzeug.utils import secure_filename
 
+from modules.context_purpose_analyzer import classify_context_purpose
+from modules.context_route_consistency import analyze_context_route_consistency
 from modules.dataset_analysis import load_summary_json
+from modules.destination_purpose_analyzer import analyze_destination_purpose
 from modules.domain_intelligence import analyze_domain_intelligence
 from modules.ml_predictor import get_predictor
+from modules.qcrcl_explanation import build_qcrcl_explanations
+from modules.qr_context_extractor import extract_qr_context
 from modules.qr_decoder import decode_qr_image
 from modules.redirect_analyzer import analyze_redirects
 from modules.risk_analyzer import analyze_preliminary_risk
@@ -190,11 +195,12 @@ def _run_day1_pipeline(
     file_storage,
     check_redirects: bool = False,
     check_website_content: bool = False,
+    manual_context: str = "",
 ) -> Tuple[Optional[Dict[str, object]], Optional[str], int]:
-    """Execute the full Day 1–7 QR inspection pipeline.
+    """Execute the full Day 1–8 QR inspection pipeline.
 
-    Preserves all Day 1–6 output keys and adds ``website_content`` and
-    ``explanation_report`` cleanly without double-counting duplicate signals.
+    Keeps the new Day 8 QCRCL context-route consistency output strictly separate
+    from the existing Day 4/5 ML phishing model and Day 2 rule-based score.
     """
     saved_path, stored_filename, original_name, upload_error = _save_validated_upload(file_storage)
     if upload_error or saved_path is None or stored_filename is None:
@@ -275,6 +281,44 @@ def _run_day1_pipeline(
         redirect_info = analyze_redirects("", enabled=False)
         website_content = analyze_website_content("", enabled=False)
 
+    # Day 8: QCRCL Context-Route Consistency Analysis Foundation (separate from ML model).
+    qr_context = extract_qr_context(image_path=saved_path, manual_context=manual_context)
+    context_purpose = classify_context_purpose(qr_context)
+    if is_url_candidate:
+        dest_url = str(redirect_info.get("final_url") or validation_result.get("normalized_url") or decoded_text)
+        destination_purpose = analyze_destination_purpose(
+            url=dest_url,
+            domain_intelligence=domain_intel,
+            redirect_analysis=redirect_info,
+            website_content=website_content,
+        )
+    else:
+        destination_purpose = {
+            "detected_purpose": "Unknown purpose",
+            "relevant_keywords": [],
+            "evidence_sources": [],
+            "behavior_indicators": [],
+            "final_hostname": "",
+            "website_available": False,
+            "match_strength": "none",
+            "raw_match_score": 0.0,
+            "is_ambiguous": False,
+            "status": "insufficient_evidence",
+            "candidate_purposes": [],
+            "note": "Non-URL QR payload; destination purpose analysis applies to HTTP/HTTPS destinations.",
+        }
+    qcrcl_consistency = analyze_context_route_consistency(
+        context_data=qr_context,
+        context_purpose=context_purpose,
+        destination_purpose=destination_purpose,
+    )
+    qcrcl_explanation = build_qcrcl_explanations(
+        context_data=qr_context,
+        context_purpose=context_purpose,
+        destination_purpose=destination_purpose,
+        consistency=qcrcl_consistency,
+    )
+
     # Day 7: Explainable Risk Assessment Engine (deduplicated evidence across all modules).
     explanation_report = build_risk_explanation(
         validation=validation_result,
@@ -316,6 +360,13 @@ def _run_day1_pipeline(
         "redirect_analysis": redirect_info,
         "website_content": website_content,
         "explanation_report": explanation_report,
+        "qcrcl": {
+            "context": qr_context,
+            "context_purpose": context_purpose,
+            "destination_purpose": destination_purpose,
+            "consistency": qcrcl_consistency,
+            "explanation": qcrcl_explanation,
+        },
         "overall": overall_assessment,
     }
     return payload, None, 200
@@ -342,10 +393,12 @@ def scan():
     file_storage = request.files.get("qr_image")
     check_redirects = request.form.get("check_redirects", "").lower() in ("1", "true", "on", "yes")
     check_website = request.form.get("check_website_content", "").lower() in ("1", "true", "on", "yes")
+    manual_context = request.form.get("manual_context", "").strip()
     result, error_message, status_code = _run_day1_pipeline(
         file_storage,
         check_redirects=check_redirects,
         check_website_content=check_website,
+        manual_context=manual_context,
     )
 
     if error_message or result is None:
@@ -375,10 +428,12 @@ def api_scan():
     file_storage = request.files.get("qr_image")
     check_redirects = request.form.get("check_redirects", "").lower() in ("1", "true", "on", "yes")
     check_website = request.form.get("check_website_content", "").lower() in ("1", "true", "on", "yes")
+    manual_context = request.form.get("manual_context", "").strip()
     result, error_message, status_code = _run_day1_pipeline(
         file_storage,
         check_redirects=check_redirects,
         check_website_content=check_website,
+        manual_context=manual_context,
     )
     if error_message or result is None:
         return jsonify({"success": False, "error": error_message}), status_code
@@ -401,7 +456,7 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 7 — Website Content Analysis & Explainable Risk Assessment",
+            "phase": "Day 8 — QCRCL Context-Route Consistency Analysis Foundation",
             "ai_model_loaded": bool(model_status["loaded"]),
             "ml_model_name": model_status["model_name"],
             "ml_model_version": model_status["model_version"],

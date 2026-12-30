@@ -1,4 +1,4 @@
-"""QCRCL backend modules (Day 1–Day 7).
+"""QCRCL backend modules (Day 1–Day 8).
 
 Modules:
     qr_decoder: Decode QR codes from uploaded images using OpenCV (optional pyzbar fallback).
@@ -14,4 +14,9 @@ Modules:
     redirect_analyzer: Day 6 SSRF-hardened, opt-in hop-by-hop redirect chain inspector.
     website_content_analyzer: Day 7 opt-in safe HTML content parser (BeautifulSoup, SSRF-guarded).
     risk_explanation: Day 7 deduplicated evidence-based risk explanation engine.
+    qr_context_extractor: Day 8 optional OCR / manual QR surrounding context extraction.
+    context_purpose_analyzer: Day 8 rule-based intended purpose classifier.
+    destination_purpose_analyzer: Day 8 evidence-based destination purpose classifier.
+    context_route_consistency: Day 8 configurable 0-100 QCRCL consistency analyzer.
+    qcrcl_explanation: Day 8 grounded plain-language QCRCL explanation builder.
 """

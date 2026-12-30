@@ -1,9 +1,9 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 7 — Website Content Analysis & Explainable Risk Assessment**
-> Active model: **`Tuned Random Forest (42f)`** (`2.0.0-day5-improved`, `models/phishing_url_model.pkl`, `2.647 MB`).
-> **Day 4 baseline preserved:** `models/day4_baseline_model.pkl` & `models/day4_model_metadata.json`.
-> Automated analysis cannot guarantee website safety. **The proposed QCRCL novelty is not implemented yet.**
+> **Phase Status:** **Day 8 — QCRCL Context-Route Consistency Analysis Foundation**
+> Active ML baseline: **`Tuned Random Forest (42f)`** (`2.0.0-day5-improved`, `models/phishing_url_model.pkl`, `2.647 MB`).
+> **Day 8 QCRCL consistency layer** is a separate, rule-based foundation (not yet trained or scientifically validated).
+> Automated analysis cannot guarantee website safety.
 
 ---
 
@@ -36,6 +36,12 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
   - Deduplicated explainable risk engine (`modules/risk_explanation.py`) combining ML, rules, domain intel, redirects, and website content without double-counting
   - Added **Website Content Analysis** & **Evidence-Based Risk Explanations** dashboard sections with credential-safety warning
   - Report: [reports/day7_website_content_analysis.md](reports/day7_website_content_analysis.md)
+- **Day 8 — QCRCL Context-Route Consistency Analysis Foundation:**
+  - Optional OCR / manual QR context extraction (`modules/qr_context_extractor.py`) — degrades gracefully if native Tesseract binary is missing
+  - Explainable context purpose classifier (`modules/context_purpose_analyzer.py`) and destination purpose analyzer (`modules/destination_purpose_analyzer.py`)
+  - Configurable `0–100` context-route consistency analyzer (`modules/context_route_consistency.py`, `100 = Match`, `0 = Mismatch`, `None = Insufficient Evidence`)
+  - Grounded QCRCL explanation builder (`modules/qcrcl_explanation.py`), integrated separately from the Day 4/5 ML model
+  - Report: [reports/day8_qcrcl_foundation.md](reports/day8_qcrcl_foundation.md)
 
 ---
 
@@ -103,4 +109,4 @@ py -m pip install -r requirements.txt
 1. **Run Day 4 error analysis:** `py scripts/analyze_errors.py`
 2. **Run Day 5 feature extraction, tuning & evaluation:** `py -u scripts/train_day5.py`
 3. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
-4. **Run all 87 automated tests (Days 1–7):** `py -m unittest discover -s tests -v`
+4. **Run all 98 automated tests (Days 1–8):** `py -m unittest discover -s tests -v`
