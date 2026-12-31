@@ -1,0 +1,132 @@
+{
+  "model_version": "0.1.0-day9-experimental-synthetic",
+  "selected_model_name": "Decision Tree",
+  "trained_on_synthetic": true,
+  "real_world_validated": false,
+  "dataset_used": "data/qcrcl_context_route_dataset.csv (qcrcl_controlled_synthetic_v1)",
+  "label_mapping": {
+    "1": "Consistent (Context-Route Match)",
+    "0": "Inconsistent (Context-Route Mismatch)"
+  },
+  "feature_names": [
+    "purpose_exact_match",
+    "purpose_compatible",
+    "purpose_high_conflict",
+    "purpose_divergent",
+    "keyword_overlap_ratio",
+    "shared_keyword_count",
+    "action_behavior_aligned",
+    "banking_ctx_and_dst",
+    "event_ctx_and_dst",
+    "registration_ctx_and_dst",
+    "education_ctx_and_dst",
+    "sensitive_form_present",
+    "password_field_present",
+    "payment_request_present",
+    "external_form_action",
+    "context_available",
+    "destination_purpose_unknown",
+    "website_content_available",
+    "redirect_hostname_changed",
+    "https_downgrade",
+    "url_risk_indicator_count",
+    "domain_risk_indicator_count",
+    "context_purpose",
+    "destination_purpose",
+    "purpose_pair_type"
+  ],
+  "numeric_features": [
+    "purpose_exact_match",
+    "purpose_compatible",
+    "purpose_high_conflict",
+    "purpose_divergent",
+    "keyword_overlap_ratio",
+    "shared_keyword_count",
+    "action_behavior_aligned",
+    "banking_ctx_and_dst",
+    "event_ctx_and_dst",
+    "registration_ctx_and_dst",
+    "education_ctx_and_dst",
+    "sensitive_form_present",
+    "password_field_present",
+    "payment_request_present",
+    "external_form_action",
+    "context_available",
+    "destination_purpose_unknown",
+    "website_content_available",
+    "redirect_hostname_changed",
+    "https_downgrade",
+    "url_risk_indicator_count",
+    "domain_risk_indicator_count"
+  ],
+  "categorical_features": [
+    "context_purpose",
+    "destination_purpose",
+    "purpose_pair_type"
+  ],
+  "cv_results": {
+    "Logistic Regression": {
+      "cv_f1_mean": 0.9867,
+      "cv_f1_std": 0.0112
+    },
+    "Decision Tree": {
+      "cv_f1_mean": 0.9867,
+      "cv_f1_std": 0.0112
+    },
+    "Random Forest": {
+      "cv_f1_mean": 0.9921,
+      "cv_f1_std": 0.0097
+    }
+  },
+  "validation_results": {
+    "Logistic Regression": {
+      "accuracy": 0.9574,
+      "precision": 1.0,
+      "recall": 0.9355,
+      "f1_score": 0.9667,
+      "roc_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0645,
+      "confusion_matrix": {
+        "tn": 16,
+        "fp": 0,
+        "fn": 2,
+        "tp": 29
+      }
+    },
+    "Decision Tree": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1_score": 1.0,
+      "roc_auc": 1.0,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0,
+      "confusion_matrix": {
+        "tn": 16,
+        "fp": 0,
+        "fn": 0,
+        "tp": 31
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.9574,
+      "precision": 1.0,
+      "recall": 0.9355,
+      "f1_score": 0.9667,
+      "roc_auc": 0.9879,
+      "false_positive_rate": 0.0,
+      "false_negative_rate": 0.0645,
+      "confusion_matrix": {
+        "tn": 16,
+        "fp": 0,
+        "fn": 2,
+        "tp": 29
+      }
+    }
+  },
+  "train_plus_val_rows": 231,
+  "model_file_size_kb": 2.8,
+  "saved_at": "2026-12-31 06:14:56 UTC",
+  "disclaimer": "Experimental consistency model trained strictly on controlled synthetic data. Do NOT interpret its scores as real-world phishing detection accuracy."
+}

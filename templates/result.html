@@ -189,6 +189,27 @@
       <p class="intel-summary"><strong>Context Status:</strong> {{ qc.extraction_status }}</p>
       {% endif %}
 
+      <!-- Day 9: Experimental QCRCL ML Consistency Model Output (separate from Day 8 rules & Day 5 phishing model) -->
+      {% if result.qcrcl.ml_consistency %}
+      {% set qm = result.qcrcl.ml_consistency %}
+      <div class="qcrcl-ml-box">
+        <div class="intel-head">
+          <h3>QCRCL ML Consistency Model <small class="sub-tag">(Experimental — Synthetic Data)</small></h3>
+          <span class="check-pill {% if qm.available and qm.predicted_class == 1 %}pill-pass{% elif qm.available and qm.predicted_class == 0 %}pill-fail{% else %}pill-info{% endif %}">
+            {{ qm.predicted_label }}
+          </span>
+        </div>
+        {% if qm.available %}
+        <p class="intel-summary" style="margin-top:0;">
+          Model: <code>{{ qm.model_name }}</code> ({{ qm.model_version }}) &bull;
+          Match prob: <strong>{{ "%.1f"|format(qm.consistent_probability * 100) }}%</strong> &bull;
+          Mismatch prob: <strong>{{ "%.1f"|format(qm.mismatch_probability * 100) }}%</strong>
+        </p>
+        {% endif %}
+        <small class="meter-caption">{{ qm.limitation_note }}</small>
+      </div>
+      {% endif %}
+
       <ul class="explain-list explain-cards">
         {% for line in qe.explanations %}
         <li>{{ line }}</li>
@@ -945,7 +966,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 8 &bull; Context-Route Consistency Foundation)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 9 &bull; Experimental Consistency Model)</span>
       <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>

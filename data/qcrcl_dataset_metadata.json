@@ -1,0 +1,79 @@
+{
+  "dataset_name": "QCRCL Controlled Synthetic Context-Route Dataset (v1)",
+  "is_synthetic": true,
+  "real_world_validated": false,
+  "provenance_note": "Synthetic experimental dataset created exclusively for initial QCRCL pipeline development and unit/integration benchmarking. Uses RFC 2606 reserved domains (.example, .example.org, .example.net, .example.com, .example.edu). No real websites were assigned fabricated advertised purposes.",
+  "label_definitions": {
+    "context_destination_match": {
+      "1": "Context and destination appear consistent (exact or compatible pair)",
+      "0": "Context and destination appear inconsistent (mismatch)",
+      "-1": "Insufficient evidence or unknown (excluded from binary ML training)"
+    },
+    "phishing_label": {
+      "1": "Phishing (only when supported by reliable ground-truth source)",
+      "0": "Benign (only when supported by reliable ground-truth source)",
+      "-1": "Unknown / unverified (used for all synthetic QCRCL rows)"
+    }
+  },
+  "cleaning_report": {
+    "raw_rows": 295,
+    "missing_values_raw": {},
+    "invalid_match_label_rows_removed": 0,
+    "invalid_phishing_label_rows_removed": 0,
+    "invalid_url_rows_removed": 0,
+    "duplicate_rows_removed": 1,
+    "cleaned_rows": 294,
+    "match_label_distribution": {
+      "-1": 5,
+      "0": 106,
+      "1": 183
+    },
+    "phishing_label_distribution": {
+      "-1": 294
+    },
+    "sample_source_distribution": {
+      "qcrcl_controlled_synthetic_v1": 294
+    },
+    "sample_type_distribution": {
+      "synthetic": 294
+    },
+    "mismatch_type_distribution": {
+      "compatible_pair": 120,
+      "exact_match": 62,
+      "purpose_conflict_banking": 22,
+      "purpose_conflict_shopping": 19,
+      "purpose_conflict_event": 16,
+      "unexpected_payment": 15,
+      "unexpected_credential_request": 15,
+      "purpose_conflict_social": 15,
+      "purpose_conflict_education": 4,
+      "context_unavailable": 3,
+      "destination_unavailable": 2,
+      "compatible_with_redirect": 1
+    }
+  },
+  "split_metadata": {
+    "method": "GroupShuffleSplit (grouped by context_family + destination_family)",
+    "random_state": 42,
+    "binary_rows_total": 289,
+    "excluded_unknown_rows": 5,
+    "train_rows": 184,
+    "val_rows": 47,
+    "test_rows": 58,
+    "train_dist": {
+      "0": 67,
+      "1": 117
+    },
+    "val_dist": {
+      "0": 16,
+      "1": 31
+    },
+    "test_dist": {
+      "0": 23,
+      "1": 35
+    },
+    "group_family_overlap": 0,
+    "exact_url_overlap": 8
+  },
+  "generated_at": "2026-12-31 06:11:44 UTC"
+}

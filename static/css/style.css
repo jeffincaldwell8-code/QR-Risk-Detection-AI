@@ -1862,6 +1862,14 @@ body {
   color: var(--text-muted);
 }
 
+.qcrcl-ml-box {
+  margin: 0.85rem 0;
+  padding: 0.88rem 1rem;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 11, 20, 0.72);
+  border: 1px dashed rgba(34, 211, 238, 0.35);
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .upload-grid,

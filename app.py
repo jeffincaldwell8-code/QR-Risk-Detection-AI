@@ -37,6 +37,7 @@ from modules.destination_purpose_analyzer import analyze_destination_purpose
 from modules.domain_intelligence import analyze_domain_intelligence
 from modules.ml_predictor import get_predictor
 from modules.qcrcl_explanation import build_qcrcl_explanations
+from modules.qcrcl_predictor import get_qcrcl_predictor
 from modules.qr_context_extractor import extract_qr_context
 from modules.qr_decoder import decode_qr_image
 from modules.redirect_analyzer import analyze_redirects
@@ -318,6 +319,16 @@ def _run_day1_pipeline(
         destination_purpose=destination_purpose,
         consistency=qcrcl_consistency,
     )
+    # Day 9: Experimental QCRCL ML consistency model (kept separate from Day 5 phishing model).
+    qcrcl_ml = get_qcrcl_predictor().predict_consistency(
+        context_data=qr_context,
+        context_purpose=context_purpose,
+        destination_purpose=destination_purpose,
+        website_content=website_content,
+        redirect_analysis=redirect_info,
+        url_analysis=analysis_result,
+        domain_intelligence=domain_intel,
+    )
 
     # Day 7: Explainable Risk Assessment Engine (deduplicated evidence across all modules).
     explanation_report = build_risk_explanation(
@@ -365,6 +376,7 @@ def _run_day1_pipeline(
             "context_purpose": context_purpose,
             "destination_purpose": destination_purpose,
             "consistency": qcrcl_consistency,
+            "ml_consistency": qcrcl_ml,
             "explanation": qcrcl_explanation,
         },
         "overall": overall_assessment,
@@ -452,14 +464,18 @@ def serve_upload(filename: str):
 def health():
     """Simple health check endpoint reporting actual ML model & dataset status."""
     model_status = _get_model_status()
+    qcrcl_status = get_qcrcl_predictor().get_status()
     return jsonify(
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 8 — QCRCL Context-Route Consistency Analysis Foundation",
+            "phase": "Day 9 — QCRCL Dataset & Experimental Consistency Learning Model",
             "ai_model_loaded": bool(model_status["loaded"]),
             "ml_model_name": model_status["model_name"],
             "ml_model_version": model_status["model_version"],
+            "qcrcl_model_loaded": bool(qcrcl_status["loaded"]),
+            "qcrcl_model_name": qcrcl_status["model_name"],
+            "qcrcl_model_version": qcrcl_status["model_version"],
             "dataset_ready": _get_dataset_status()["ready"],
         }
     )

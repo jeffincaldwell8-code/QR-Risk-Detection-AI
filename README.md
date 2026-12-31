@@ -1,9 +1,9 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 8 — QCRCL Context-Route Consistency Analysis Foundation**
-> Active ML baseline: **`Tuned Random Forest (42f)`** (`2.0.0-day5-improved`, `models/phishing_url_model.pkl`, `2.647 MB`).
-> **Day 8 QCRCL consistency layer** is a separate, rule-based foundation (not yet trained or scientifically validated).
-> Automated analysis cannot guarantee website safety.
+> **Phase Status:** **Day 9 — QCRCL Dataset & Experimental Consistency Learning Model**
+> Active phishing baseline: **`Tuned Random Forest (42f)`** (`models/phishing_url_model.pkl`, `2.647 MB`).
+> Separate QCRCL consistency model: **`Decision Tree` (experimental — trained on controlled synthetic RFC 2606 dataset)** (`models/qcrcl_consistency_model.pkl`, `2.8 KB`).
+> Automated analysis cannot guarantee website safety. **Synthetic QCRCL metrics are NOT real-world phishing accuracy.**
 
 ---
 
@@ -42,6 +42,12 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
   - Configurable `0–100` context-route consistency analyzer (`modules/context_route_consistency.py`, `100 = Match`, `0 = Mismatch`, `None = Insufficient Evidence`)
   - Grounded QCRCL explanation builder (`modules/qcrcl_explanation.py`), integrated separately from the Day 4/5 ML model
   - Report: [reports/day8_qcrcl_foundation.md](reports/day8_qcrcl_foundation.md)
+- **Day 9 — QCRCL Dataset Development & Experimental Consistency Learning Model:**
+  - Controlled synthetic paired dataset (`data/qcrcl_context_route_dataset.csv`, `294` pairs, RFC 2606 domains, `sample_type="synthetic"`, `phishing_label=-1` unverified) with grouped leak-free Train/Val/Test splits (`0` group-family overlap)
+  - Label-free QCRCL feature extractor (`modules/qcrcl_feature_extractor.py`, `25` features) and cached inference wrapper (`modules/qcrcl_predictor.py`)
+  - Separate experimental ML consistency model (`models/qcrcl_consistency_model.pkl`) leaving the Day 5 phishing model untouched
+  - Scripts: `scripts/prepare_qcrcl_dataset.py`, `scripts/train_qcrcl_model.py`, `scripts/evaluate_qcrcl_model.py`
+  - Reports: [reports/day9_dataset_statistics.md](reports/day9_dataset_statistics.md), [reports/day9_qcrcl_evaluation.md](reports/day9_qcrcl_evaluation.md), [reports/day9_qcrcl_research_progress.md](reports/day9_qcrcl_research_progress.md)
 
 ---
 
@@ -108,5 +114,11 @@ py -m pip install -r requirements.txt
 
 1. **Run Day 4 error analysis:** `py scripts/analyze_errors.py`
 2. **Run Day 5 feature extraction, tuning & evaluation:** `py -u scripts/train_day5.py`
-3. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
-4. **Run all 98 automated tests (Days 1–8):** `py -m unittest discover -s tests -v`
+3. **Prepare, train & evaluate Day 9 QCRCL consistency model:**
+   ```powershell
+   py scripts/prepare_qcrcl_dataset.py
+   py scripts/train_qcrcl_model.py
+   py scripts/evaluate_qcrcl_model.py
+   ```
+4. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
+5. **Run all 106 automated tests (Days 1–9):** `py -m unittest discover -s tests -v`
