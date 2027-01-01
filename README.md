@@ -1,9 +1,9 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 9 — QCRCL Dataset & Experimental Consistency Learning Model**
+> **Phase Status:** **Day 10 — Advanced Explainable QR Risk Intelligence Dashboard**
 > Active phishing baseline: **`Tuned Random Forest (42f)`** (`models/phishing_url_model.pkl`, `2.647 MB`).
-> Separate QCRCL consistency model: **`Decision Tree` (experimental — trained on controlled synthetic RFC 2606 dataset)** (`models/qcrcl_consistency_model.pkl`, `2.8 KB`).
-> Automated analysis cannot guarantee website safety. **Synthetic QCRCL metrics are NOT real-world phishing accuracy.**
+> Separate QCRCL consistency model: **`Decision Tree` (experimental — controlled synthetic data)** (`models/qcrcl_consistency_model.pkl`, `2.8 KB`).
+> Automated analysis cannot detect every malicious QR code or guarantee website safety.
 
 ---
 
@@ -48,6 +48,11 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
   - Separate experimental ML consistency model (`models/qcrcl_consistency_model.pkl`) leaving the Day 5 phishing model untouched
   - Scripts: `scripts/prepare_qcrcl_dataset.py`, `scripts/train_qcrcl_model.py`, `scripts/evaluate_qcrcl_model.py`
   - Reports: [reports/day9_dataset_statistics.md](reports/day9_dataset_statistics.md), [reports/day9_qcrcl_evaluation.md](reports/day9_qcrcl_evaluation.md), [reports/day9_qcrcl_research_progress.md](reports/day9_qcrcl_research_progress.md)
+- **Day 10 — Advanced Explainable QR Risk Intelligence Dashboard:**
+  - Unified non-averaging risk intelligence engine (`modules/risk_explainer.py`) synthesizing all 5 module layers with canonical deduplication, positive vs suspicious indicators, missing/inconclusive tracking, influencing QCRCL features, and tailored recommendations
+  - Safe downloadable **JSON** and **PDF** report generator (`modules/report_generator.py`, powered by `PyMuPDF` / `fitz`) exposed via `/api/report/json` and `/api/report/pdf`
+  - Visual **Context-Route Comparison Flow**, **Risk Evidence Breakdown** bars, and 5-module summary strip on `templates/result.html`
+  - Documentation: [reports/day10_explainability_documentation.md](reports/day10_explainability_documentation.md)
 
 ---
 
@@ -121,4 +126,4 @@ py -m pip install -r requirements.txt
    py scripts/evaluate_qcrcl_model.py
    ```
 4. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
-5. **Run all 106 automated tests (Days 1–9):** `py -m unittest discover -s tests -v`
+5. **Run all 110 automated tests (Days 1–10):** `py -m unittest discover -s tests -v`

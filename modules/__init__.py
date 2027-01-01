@@ -1,4 +1,4 @@
-"""QCRCL backend modules (Day 1–Day 9).
+"""QCRCL backend modules (Day 1–Day 10).
 
 Modules:
     qr_decoder: Decode QR codes from uploaded images using OpenCV (optional pyzbar fallback).
@@ -21,4 +21,6 @@ Modules:
     qcrcl_explanation: Day 8 grounded plain-language QCRCL explanation builder.
     qcrcl_feature_extractor: Day 9 label-free QCRCL context-route ML feature extractor.
     qcrcl_predictor: Day 9 cached experimental consistency model inference wrapper.
+    risk_explainer: Day 10 unified non-averaging explainable risk intelligence engine.
+    report_generator: Day 10 sanitized JSON and PyMuPDF PDF report generator.
 """

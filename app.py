@@ -20,6 +20,7 @@ from typing import Dict, Optional, Tuple
 
 from flask import (
     Flask,
+    Response,
     jsonify,
     redirect,
     render_template,
@@ -41,7 +42,13 @@ from modules.qcrcl_predictor import get_qcrcl_predictor
 from modules.qr_context_extractor import extract_qr_context
 from modules.qr_decoder import decode_qr_image
 from modules.redirect_analyzer import analyze_redirects
+from modules.report_generator import (
+    build_sanitized_report,
+    generate_json_report_bytes,
+    generate_pdf_report_bytes,
+)
 from modules.risk_analyzer import analyze_preliminary_risk
+from modules.risk_explainer import build_unified_risk_intelligence
 from modules.risk_explanation import build_risk_explanation
 from modules.url_analyzer import analyze_url_risk
 from modules.url_feature_extractor import extract_url_features
@@ -340,10 +347,31 @@ def _run_day1_pipeline(
         website_content=website_content,
     )
 
+    qcrcl_bundle = {
+        "context": qr_context,
+        "context_purpose": context_purpose,
+        "destination_purpose": destination_purpose,
+        "consistency": qcrcl_consistency,
+        "ml_consistency": qcrcl_ml,
+        "explanation": qcrcl_explanation,
+    }
+
+    # Day 10: Unified Explainable Risk Intelligence (non-averaging, non-double-counting).
+    risk_intelligence = build_unified_risk_intelligence(
+        validation=validation_result,
+        url_analysis=analysis_result,
+        ml_prediction=ml_prediction,
+        domain_intelligence=domain_intel,
+        redirect_analysis=redirect_info,
+        website_content=website_content,
+        qcrcl=qcrcl_bundle,
+        url_features=url_features,
+    )
+
     overall_assessment = {
-        "label": explanation_report["final_risk_category"],
-        "level": explanation_report["final_risk_level"],
-        "note": explanation_report["overall_note"],
+        "label": risk_intelligence["main_risk_classification"],
+        "level": risk_intelligence["risk_level"],
+        "note": risk_intelligence["aggregation_methodology"],
         "explanations": explanation_report["explanations"],
         "warning": explanation_report["safety_warning"],
     }
@@ -371,14 +399,8 @@ def _run_day1_pipeline(
         "redirect_analysis": redirect_info,
         "website_content": website_content,
         "explanation_report": explanation_report,
-        "qcrcl": {
-            "context": qr_context,
-            "context_purpose": context_purpose,
-            "destination_purpose": destination_purpose,
-            "consistency": qcrcl_consistency,
-            "ml_consistency": qcrcl_ml,
-            "explanation": qcrcl_explanation,
-        },
+        "qcrcl": qcrcl_bundle,
+        "risk_intelligence": risk_intelligence,
         "overall": overall_assessment,
     }
     return payload, None, 200
@@ -452,6 +474,48 @@ def api_scan():
     return jsonify({"success": True, "data": result}), 200
 
 
+@app.route("/api/report/<fmt>", methods=["POST"])
+def download_report(fmt: str):
+    """Generate and download a sanitized JSON or PDF QR security assessment report."""
+    import json as _json
+
+    fmt_lower = (fmt or "").lower()
+    if fmt_lower not in ("json", "pdf"):
+        return jsonify({"success": False, "error": "Unsupported report format. Use 'json' or 'pdf'."}), 400
+
+    raw_payload = None
+    if request.is_json:
+        raw_payload = request.get_json(silent=True)
+    else:
+        form_json = request.form.get("report_payload", "")
+        if form_json:
+            try:
+                raw_payload = _json.loads(form_json)
+            except ValueError:
+                raw_payload = None
+
+    if not isinstance(raw_payload, dict) or not raw_payload:
+        return jsonify({"success": False, "error": "Invalid or missing scan report payload."}), 400
+
+    sanitized = build_sanitized_report(raw_payload)
+    safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(sanitized.get("scan_id", "report")))[:20] or "report"
+
+    if fmt_lower == "json":
+        body = generate_json_report_bytes(sanitized)
+        return Response(
+            body,
+            mimetype="application/json",
+            headers={"Content-Disposition": f'attachment; filename="qcrcl_report_{safe_id}.json"'},
+        )
+
+    pdf_bytes = generate_pdf_report_bytes(sanitized)
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="qcrcl_report_{safe_id}.pdf"'},
+    )
+
+
 @app.route("/uploads/<filename>", methods=["GET"])
 def serve_upload(filename: str):
     """Serve only server-generated safe preview image filenames from uploads/."""
@@ -469,7 +533,7 @@ def health():
         {
             "status": "ok",
             "project": "QCRCL",
-            "phase": "Day 9 — QCRCL Dataset & Experimental Consistency Learning Model",
+            "phase": "Day 10 — Advanced Explainable QR Risk Intelligence Dashboard",
             "ai_model_loaded": bool(model_status["loaded"]),
             "ml_model_name": model_status["model_name"],
             "ml_model_version": model_status["model_version"],

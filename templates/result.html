@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scan Result — QCRCL (Day 8 QCRCL Foundation)</title>
+  <title>Risk Intelligence Report — QCRCL (Day 10)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -31,13 +31,13 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a href="{{ url_for('index') }}">New Scan</a>
-        <a href="#qcrcl-analysis">QCRCL</a>
-        <a href="#ml-assessment">ML vs Rules</a>
-        <a href="#domain-intel">Domain &amp; Redirects</a>
-        <a href="#website-content">Website HTML</a>
+        <a href="#risk-overview">Overview</a>
+        <a href="#qcrcl-analysis">Context-Route</a>
+        <a href="#evidence-viz">Evidence</a>
+        <a href="#actions">Actions</a>
       </nav>
 
-      <span class="phase-pill">Day 8 &bull; QCRCL</span>
+      <span class="phase-pill">Day 10 &bull; Intelligence</span>
     </div>
   </header>
 
@@ -140,9 +140,159 @@
 
       <div class="result-actions">
         <a href="{{ url_for('index') }}" class="btn-primary">Scan Another QR Code</a>
-        <button type="button" id="downloadReportBtn" class="btn-secondary">Download JSON Report</button>
+        <form action="{{ url_for('download_report', fmt='json') }}" method="POST" style="display:inline;">
+          <input type="hidden" name="report_payload" value='{{ result | tojson }}' />
+          <button type="submit" class="btn-secondary">Download Sanitized JSON</button>
+        </form>
+        <form action="{{ url_for('download_report', fmt='pdf') }}" method="POST" style="display:inline;">
+          <input type="hidden" name="report_payload" value='{{ result | tojson }}' />
+          <button type="submit" class="btn-secondary">Download PDF Report</button>
+        </form>
       </div>
     </section>
+
+    <!-- Day 10: Unified 5-Module Risk Intelligence Overview & Evidence Visualization -->
+    {% if result.risk_intelligence %}
+    {% set ri = result.risk_intelligence %}
+    <section id="risk-overview" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Unified Risk Intelligence Summary</h2>
+          <p class="card-desc">
+            Separate outputs from all 5 modules (non-averaging synthesis; no double-counting).
+            {% if ri.unified_risk_score is not none %}
+            &nbsp;Unified Score: <strong>{{ ri.unified_risk_score }}/100</strong> ({{ ri.main_risk_classification }}).
+            {% endif %}
+          </p>
+        </div>
+        <span class="status-badge badge-{{ ri.risk_level }}">{{ ri.main_risk_classification }}</span>
+      </div>
+
+      <div class="modules-5-grid">
+        <div class="mod-tile">
+          <span class="component-key">1. URL &amp; Rules</span>
+          <strong>{{ ri.module_findings.url_and_rules.status }}</strong>
+          <small>{% if ri.module_findings.url_and_rules.score is not none %}{{ ri.module_findings.url_and_rules.score }}/100{% else %}N/A{% endif %} &bull; {{ ri.module_findings.url_and_rules.indicator_count }} flag(s)</small>
+        </div>
+        <div class="mod-tile">
+          <span class="component-key">2. Baseline ML</span>
+          <strong>{{ ri.module_findings.baseline_ml.status }}</strong>
+          <small>{% if ri.module_findings.baseline_ml.phishing_probability is not none %}Uncal. p={{ "%.1f"|format(ri.module_findings.baseline_ml.phishing_probability * 100) }}%{% else %}Not scored{% endif %}</small>
+        </div>
+        <div class="mod-tile">
+          <span class="component-key">3. Domain &amp; Redirects</span>
+          <strong>{{ ri.module_findings.domain_and_redirect.redirect_status }}</strong>
+          <small>Domain: {{ ri.module_findings.domain_and_redirect.domain_risk | upper }} &bull; {{ ri.module_findings.domain_and_redirect.redirect_count }} hop(s)</small>
+        </div>
+        <div class="mod-tile">
+          <span class="component-key">4. Website HTML</span>
+          <strong>{{ ri.module_findings.website_content.status_code | replace('_', ' ') | title }}</strong>
+          <small>{{ ri.module_findings.website_content.form_count }} form(s) &bull; {{ ri.module_findings.website_content.password_fields }} pwd</small>
+        </div>
+        <div class="mod-tile">
+          <span class="component-key">5. QCRCL Consistency</span>
+          <strong>{{ ri.module_findings.qcrcl_consistency.rule_status }}</strong>
+          <small>ML: {{ ri.module_findings.qcrcl_consistency.ml_label }}</small>
+        </div>
+      </div>
+
+      {% if ri.unified_risk_score is not none %}
+      <div class="sub-block">
+        <h3>Unified Score Composition (Transparent — Not Averaged)</h3>
+        <div class="keyword-chips">
+          {% for adj in ri.score_adjustments %}
+          <span class="kw-chip">+{{ adj.points }} {{ adj.reason }}</span>
+          {% endfor %}
+        </div>
+        <small class="meter-caption" style="display:block;margin-top:0.4rem;">{{ ri.aggregation_methodology }}</small>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- Day 10: Visual Evidence Breakdown -->
+    <section id="evidence-viz" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Risk Evidence Breakdown</h2>
+          <p class="card-desc">Actual flags per category — clearly distinguishing observed evidence, model predictions, and missing checks.</p>
+        </div>
+        <span class="status-chip info-chip">Real Counts Only</span>
+      </div>
+
+      <div class="evidence-bars">
+        {% for row in ri.evidence_breakdown %}
+        <div class="ev-bar-row">
+          <div class="ev-bar-meta">
+            <strong>{{ row.category }}</strong>
+            <span class="ev-tag {% if row.missing %}ev-missing{% else %}ev-ok{% endif %}">
+              {{ row.evidence_type }} &bull; {{ row.status }}
+            </span>
+          </div>
+          <div class="score-meter-track">
+            {% if row.missing %}
+            <div class="score-meter-fill fill-missing" style="width: 100%;"></div>
+            {% else %}
+            <div class="score-meter-fill {% if row.observed_flags >= 3 %}fill-high{% elif row.observed_flags >= 1 %}fill-moderate{% else %}fill-low{% endif %}" style="width: {{ [row.observed_flags * 20, 100] | min if row.observed_flags > 0 else 4 }}%;"></div>
+            {% endif %}
+          </div>
+          <span class="ev-count">{% if row.missing %}Missing{% else %}{{ row.observed_flags }} flag(s){% endif %}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Day 10: Suspicious vs Positive Safety Indicators + Recommended Actions -->
+    <section id="actions" class="compare-grid">
+      <div class="glass-card info-card">
+        <div class="card-header compact">
+          <h2>Suspicious Indicators ({{ ri.suspicious_indicators | length }})</h2>
+        </div>
+        {% if ri.suspicious_indicators %}
+        <ul class="intel-list">
+          {% for item in ri.suspicious_indicators %}
+          <li>
+            <span class="check-pill pill-sev-{{ item.severity }}">{{ item.severity | upper }}</span>
+            <span><strong>{{ item.name }}</strong> <small class="sub-tag">({{ item.source }})</small>: {{ item.detail }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <div class="empty-indicators"><p>No suspicious indicators triggered across the active modules.</p></div>
+        {% endif %}
+      </div>
+
+      <div class="glass-card info-card">
+        <div class="card-header compact">
+          <h2>Positive Safety Indicators &amp; Actions</h2>
+        </div>
+        {% if ri.positive_safety_indicators %}
+        <ul class="positive-list">
+          {% for p in ri.positive_safety_indicators %}
+          <li>&#10003; {{ p }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <div class="sub-block">
+          <h3>Recommended User Actions</h3>
+          <ul class="explain-list">
+            {% for act in ri.recommended_actions %}
+            <li>{{ act }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% if ri.missing_or_inconclusive %}
+        <div class="sub-block">
+          <h3>Missing or Inconclusive Findings</h3>
+          <ul class="warning-list">
+            {% for m in ri.missing_or_inconclusive %}
+            <li>{{ m }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
 
     <!-- Day 8: QCRCL Context-Route Consistency Analysis Foundation -->
     {% if result.qcrcl %}
@@ -164,24 +314,44 @@
         </span>
       </div>
 
-      <div class="domain-strip">
-        <div class="domain-pill">
-          <span class="component-key">Context Source</span>
+      <div class="flow-strip" aria-label="Context to route comparison flow">
+        <div class="flow-node">
+          <span class="component-key">1. QR Image Context</span>
           <span class="component-val">{{ qc.context_source }}</span>
+          <small>{% if qc.context_available %}{{ qc.context_text[:90] }}{% if qc.context_text|length > 90 %}&hellip;{% endif %}{% else %}No readable text{% endif %}</small>
         </div>
-        <div class="domain-pill">
-          <span class="component-key">Context Purpose</span>
+        <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+        <div class="flow-node">
+          <span class="component-key">2. Expected Purpose</span>
           <span class="component-val">{{ cp.detected_purpose }}</span>
+          <small>Strength: {{ cp.match_strength }}</small>
         </div>
-        <div class="domain-pill">
-          <span class="component-key">Destination Purpose</span>
+        <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+        <div class="flow-node">
+          <span class="component-key">3. Actual Destination</span>
           <span class="component-val">{{ dp.detected_purpose }}</span>
+          <small>{% if dp.website_available %}HTML inspected{% else %}Limited / no HTML{% endif %}</small>
         </div>
-        <div class="domain-pill highlight-domain">
-          <span class="component-key">Consistency Score (100=Match)</span>
-          <span class="component-val">{% if cs.consistency_score is not none %}{{ cs.consistency_score }} / 100{% else %}N/A (Insufficient){% endif %}</span>
+        <span class="flow-arrow" aria-hidden="true">&rarr;</span>
+        <div class="flow-node highlight-domain">
+          <span class="component-key">4. Consistency Result</span>
+          <span class="component-val">{{ cs.consistency_status }}</span>
+          <small>{% if cs.consistency_score is not none %}{{ cs.consistency_score }}/100 (100=Match){% else %}Insufficient Evidence{% endif %}</small>
         </div>
       </div>
+
+      {% if result.risk_intelligence and result.risk_intelligence.qcrcl_influencing_features %}
+      <div class="sub-block">
+        <h3>QCRCL Features Influencing Consistency</h3>
+        <div class="keyword-chips">
+          {% for qf in result.risk_intelligence.qcrcl_influencing_features %}
+          <span class="kw-chip {% if qf.impact == 'negative' %}kw-urgent{% elif qf.impact == 'positive' %}kw-good{% endif %}">
+            {{ qf.feature }}: {{ qf.value }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
 
       {% if qc.context_available %}
       <p class="intel-summary"><strong>Extracted Context:</strong> {{ qc.context_text }}</p>
@@ -966,7 +1136,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 9 &bull; Experimental Consistency Model)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 10 &bull; Explainable Risk Intelligence)</span>
       <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>
