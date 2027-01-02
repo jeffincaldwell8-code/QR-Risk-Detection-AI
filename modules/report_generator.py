@@ -21,6 +21,13 @@ from typing import Dict, List
 import pymupdf
 
 
+def _clean_text(value: object, max_len: int = 2000) -> str:
+    """Strip unsafe control characters/null bytes and cap string length."""
+    text = "" if value is None else str(value)
+    cleaned = "".join(ch for ch in text if ch in ("\n", "\t") or (ord(ch) >= 32 and ord(ch) != 127))
+    return cleaned[:max_len]
+
+
 def build_sanitized_report(scan_result: Dict[str, object]) -> Dict[str, object]:
     """Extract only safe, user-facing report fields from a full scan result dict."""
     val = scan_result.get("validation") or {}
@@ -33,13 +40,13 @@ def build_sanitized_report(scan_result: Dict[str, object]) -> Dict[str, object]:
     uni = scan_result.get("risk_intelligence") or {}
 
     return {
-        "report_type": "QCRCL QR Security Assessment Report (Day 10)",
-        "scan_id": str(scan_result.get("scan_id", "UNKNOWN")),
-        "scan_date": str(scan_result.get("timestamp", "")),
-        "qr_destination": str(val.get("raw_content", "")),
-        "content_type": str(val.get("content_type_label", "")),
-        "risk_classification": str(uni.get("main_risk_classification") or (scan_result.get("overall") or {}).get("label", "Unknown")),
-        "risk_level": str(uni.get("risk_level") or (scan_result.get("overall") or {}).get("level", "info")),
+        "report_type": "QCRCL QR Security Assessment Report (Day 11 Validated)",
+        "scan_id": _clean_text(scan_result.get("scan_id", "UNKNOWN"), 40),
+        "scan_date": _clean_text(scan_result.get("timestamp", ""), 64),
+        "qr_destination": _clean_text(val.get("raw_content", ""), 2048),
+        "content_type": _clean_text(val.get("content_type_label", ""), 80),
+        "risk_classification": _clean_text(uni.get("main_risk_classification") or (scan_result.get("overall") or {}).get("label", "Unknown"), 80),
+        "risk_level": _clean_text(uni.get("risk_level") or (scan_result.get("overall") or {}).get("level", "info"), 32),
         "available_scores": {
             "unified_risk_score_0_100": uni.get("unified_risk_score"),
             "rule_based_url_score_0_100": rules.get("risk_score"),

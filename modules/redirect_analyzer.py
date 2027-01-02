@@ -108,6 +108,16 @@ def validate_safe_target_url(
     if not text:
         return False, None, None, "URL is empty.", "invalid_url"
 
+    # Reject ASCII control characters / CRLF / null bytes before parsing or probing.
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+        return (
+            False,
+            None,
+            None,
+            "URL contains invalid control characters and was blocked for safety.",
+            "blocked_for_safety",
+        )
+
     try:
         parsed = urlsplit(text)
         port = parsed.port
@@ -278,6 +288,11 @@ def analyze_redirects(
         Structured dictionary describing redirect chain, hostname changes,
         HTTPS downgrade warnings, and analysis status.
     """
+    # Enforce safe operational bounds even if a caller passes extreme values.
+    max_hops = max(0, min(int(max_hops), 10))
+    timeout = max(0.5, min(float(timeout), 10.0))
+    max_bytes = max(1024, min(int(max_bytes), 1_048_576))
+
     text = (raw_url or "").strip()
     if not enabled:
         return _disabled_result(

@@ -10,6 +10,7 @@ Important honesty rules:
 """
 
 import json
+import math
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -161,16 +162,30 @@ class QCRCLConsistencyPredictor:
                 raise ValueError(f"QCRCL feature mismatch — missing: {missing}")
 
             X_row = pd.DataFrame([{c: feat_dict[c] for c in self.feature_names}], columns=self.feature_names)
-            pred_cls = int(self.pipeline.predict(X_row)[0])
+            raw_preds = self.pipeline.predict(X_row)
+            if raw_preds is None or len(raw_preds) != 1:
+                raise ValueError("QCRCL model returned an unexpected prediction shape.")
+            pred_cls = int(raw_preds[0])
+            if pred_cls not in (0, 1):
+                raise ValueError(f"QCRCL model returned unexpected class label: {pred_cls}")
 
             consistent_prob = None
             mismatch_prob = None
             if hasattr(self.pipeline, "predict_proba"):
-                probs = self.pipeline.predict_proba(X_row)[0]
+                proba_matrix = self.pipeline.predict_proba(X_row)
+                if proba_matrix is None or len(proba_matrix) != 1:
+                    raise ValueError("QCRCL model returned an unexpected probability shape.")
+                probs = proba_matrix[0]
                 classes = list(getattr(self.pipeline, "classes_", [0, 1]))
                 if 1 in classes and 0 in classes:
-                    consistent_prob = round(float(probs[classes.index(1)]), 4)
-                    mismatch_prob = round(float(probs[classes.index(0)]), 4)
+                    c_val = float(probs[classes.index(1)])
+                    m_val = float(probs[classes.index(0)])
+                    if not (math.isfinite(c_val) and math.isfinite(m_val)):
+                        raise ValueError("QCRCL model returned non-finite (NaN/Inf) probabilities.")
+                    if not (0.0 <= c_val <= 1.0 and 0.0 <= m_val <= 1.0):
+                        raise ValueError("QCRCL model returned out-of-range probabilities outside [0, 1].")
+                    consistent_prob = round(c_val, 4)
+                    mismatch_prob = round(m_val, 4)
 
             return {
                 "available": True,

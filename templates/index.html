@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QCRCL — Explainable QR Risk Intelligence Dashboard (Day 10)</title>
+  <title>QCRCL — Explainable QR Risk Intelligence Dashboard (Day 11)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -36,7 +36,7 @@
         <a href="#about">About</a>
       </nav>
 
-      <span class="phase-pill">Day 10 &bull; Explainable UI</span>
+      <span class="phase-pill">Day 11 &bull; Validated</span>
     </div>
   </header>
 
@@ -53,8 +53,8 @@
           <span class="gradient-text">Explainable QR Code Risk Detection</span>
         </h1>
         <p class="hero-subtitle">
-          Upload a QR code image to decode its payload, extract 32 offline URL &amp; domain
-          features, run the trained baseline ML phishing classifier alongside transparent
+          Upload a QR code image to decode its payload, extract 42 offline URL &amp; domain
+          features, run the trained ML phishing classifier alongside transparent
           rule-based checks &mdash; without automatically opening or contacting the destination.
         </p>
       </div>
@@ -298,6 +298,53 @@
     </section>
     {% endif %}
 
+    <!-- Day 11: Development Validation & System Reliability (Benchmark Only) -->
+    {% if validation_summary %}
+    {% set rb = validation_summary.robustness %}
+    {% set qe = validation_summary.qcrcl_controlled_eval %}
+    <section id="reliability" class="section-block">
+      <div class="section-heading">
+        <h2>System Validation &amp; Reliability <small class="sub-tag">(Benchmark — NOT Individual Scan Data)</small></h2>
+        <p>{{ validation_summary.note }} Generated {{ validation_summary.generated_at }}.</p>
+      </div>
+
+      <div class="glass-card dataset-card">
+        <div class="dataset-stats-grid">
+          <div class="metric-tile">
+            <span class="metric-label">QR Decode Rate (Bench)</span>
+            <strong class="metric-value">{{ "%.1f"|format(rb.decode_success_rate * 100) }}%</strong>
+            <span class="metric-sub">{{ rb.decoded_success_count }}/{{ rb.total_trials }} trials</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Risk Consistency (Decoded)</span>
+            <strong class="metric-value score-num-low">{{ "%.1f"|format(rb.risk_consistency_rate_on_decoded * 100) }}%</strong>
+            <span class="metric-sub">Identical payload &rarr; identical score</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">QCRCL Rule Acc (12 Scen.)</span>
+            <strong class="metric-value">{% if qe.rule_consistency_metrics.accuracy is not none %}{{ "%.1f"|format(qe.rule_consistency_metrics.accuracy * 100) }}%{% else %}N/A{% endif %}</strong>
+            <span class="metric-sub">Synthetic / manual test cases</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Security Controls</span>
+            <strong class="metric-value score-num-low">{{ validation_summary.security_hardening_status | length }}/{{ validation_summary.security_hardening_status | length }}</strong>
+            <span class="metric-sub">Hardened checks active</span>
+          </div>
+        </div>
+        {% if rb.partial_or_failed_transformations %}
+        <div class="sub-block">
+          <h3>Weak / Failed Benchmark Transformations (Honest Reporting)</h3>
+          <div class="keyword-chips">
+            {% for name in rb.partial_or_failed_transformations %}
+            <span class="kw-chip kw-urgent">{{ name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
     <!-- Project Roadmap -->
     <section id="roadmap" class="section-block">
       <div class="section-heading">
@@ -370,10 +417,17 @@
           </div>
         </div>
         <div class="roadmap-item active-item">
-          <span class="roadmap-badge badge-active">Active &bull; Day 10</span>
+          <span class="roadmap-badge badge-active">Complete &bull; Day 10</span>
           <div>
             <h3>Advanced Explainable Risk Intelligence Dashboard</h3>
             <p>Unified non-averaging risk intelligence engine, context-route visual flow, evidence breakdown chart, positive vs suspicious indicators, and downloadable JSON/PDF reports.</p>
+          </div>
+        </div>
+        <div class="roadmap-item active-item">
+          <span class="roadmap-badge badge-active">Active &bull; Day 11</span>
+          <div>
+            <h3>End-to-End Security Validation &amp; Adversarial QR Robustness</h3>
+            <p>10-stage E2E tests, 18-transform QR robustness benchmark, QCRCL evaluator vs URL baseline, security hardening (CSP, decompression bombs, ML output bounds), and audit reports.</p>
           </div>
         </div>
         <div class="roadmap-item">
@@ -415,7 +469,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 10 &bull; Explainable Risk Intelligence)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 11 &bull; Security Validation &amp; Robustness)</span>
       <span>Built with Python, Flask, OpenCV, tldextract, pandas &amp; scikit-learn</span>
     </div>
   </footer>

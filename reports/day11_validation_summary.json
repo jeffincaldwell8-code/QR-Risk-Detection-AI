@@ -1,0 +1,499 @@
+{
+  "generated_at": "2027-01-02 09:05:17 UTC",
+  "note": "Offline development & benchmark validation metrics \u2014 NOT individual user QR scan results.",
+  "is_synthetic_benchmark": true,
+  "security_hardening_status": {
+    "upload_extension_and_pillow_check": "Pass",
+    "decompression_bomb_protection": "Pass (25 MP / 8000 px max)",
+    "ssrf_private_ip_blocking": "Pass",
+    "redirect_hop_validation_and_limits": "Pass (max 5 hops, 4s timeout)",
+    "crlf_and_control_char_rejection": "Pass",
+    "ml_output_bounds_validation": "Pass",
+    "csp_and_cache_headers": "Pass",
+    "report_sanitization_and_size_cap": "Pass (512 KB cap)"
+  },
+  "robustness": {
+    "evaluation_type": "Controlled Synthetic Adversarial QR Transformation Benchmark",
+    "payload_count": 3,
+    "transformations_count": 18,
+    "total_trials": 54,
+    "decoded_success_count": 48,
+    "decoded_failure_count": 6,
+    "decode_success_rate": 0.8889,
+    "decode_failure_rate": 0.1111,
+    "exact_payload_match_rate": 1.0,
+    "analysis_completion_rate_on_decoded": 1.0,
+    "risk_consistency_rate_on_decoded": 1.0,
+    "partial_or_failed_transformations": [
+      "blur_heavy_r3.5",
+      "obstruct_heavy_30pct",
+      "noise_heavy_s65"
+    ],
+    "per_transformation": [
+      {
+        "transformation": "clean_png",
+        "category": "Format",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "format_jpeg_q90",
+        "category": "Format",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "format_webp_q80",
+        "category": "Format",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "format_bmp",
+        "category": "Format",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "resize_small_120px",
+        "category": "Resize",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "resize_large_900px",
+        "category": "Resize",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "jpeg_heavy_q15",
+        "category": "Compression",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "rotate_10deg",
+        "category": "Rotation",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "rotate_minus15deg",
+        "category": "Rotation",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "brightness_dark_0.45",
+        "category": "Brightness",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "brightness_bright_1.45",
+        "category": "Brightness",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "contrast_low_0.45",
+        "category": "Contrast",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "blur_light_r1.2",
+        "category": "Blur",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "blur_heavy_r3.5",
+        "category": "Blur",
+        "trials": 3,
+        "decoded_success": 1,
+        "decode_rate": 0.3333,
+        "risk_consistent": 1
+      },
+      {
+        "transformation": "obstruct_small_10pct",
+        "category": "Obstruction",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "obstruct_heavy_30pct",
+        "category": "Obstruction",
+        "trials": 3,
+        "decoded_success": 0,
+        "decode_rate": 0.0,
+        "risk_consistent": 0
+      },
+      {
+        "transformation": "noise_moderate_s25",
+        "category": "Noise",
+        "trials": 3,
+        "decoded_success": 3,
+        "decode_rate": 1.0,
+        "risk_consistent": 3
+      },
+      {
+        "transformation": "noise_heavy_s65",
+        "category": "Noise",
+        "trials": 3,
+        "decoded_success": 2,
+        "decode_rate": 0.6667,
+        "risk_consistent": 2
+      }
+    ]
+  },
+  "qcrcl_controlled_eval": {
+    "evaluation_type": "Controlled Synthetic & Manual Test Collection (NOT real-world phishing data)",
+    "total_scenarios": 12,
+    "sample_type_counts": {
+      "synthetic": 9,
+      "manual_test_case": 3
+    },
+    "context_extraction_success_rate": 1.0,
+    "context_purpose_accuracy": 0.9091,
+    "destination_purpose_accuracy": 0.75,
+    "insufficient_evidence_handling_rate": 1.0,
+    "insufficient_evidence_expected": 3,
+    "insufficient_evidence_handled": 3,
+    "rule_consistency_metrics": {
+      "count": 9,
+      "accuracy": 0.8889,
+      "precision_match": 1.0,
+      "recall_match": 0.8,
+      "f1_match": 0.8889,
+      "precision_mismatch": 0.8,
+      "recall_mismatch": 1.0,
+      "f1_mismatch": 0.8889,
+      "confusion_matrix": [
+        [
+          4,
+          0
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "labels_order": [
+        0,
+        1
+      ]
+    },
+    "ml_consistency_metrics": {
+      "count": 9,
+      "accuracy": 1.0,
+      "precision_match": 1.0,
+      "recall_match": 1.0,
+      "f1_match": 1.0,
+      "precision_mismatch": 1.0,
+      "recall_mismatch": 1.0,
+      "f1_mismatch": 1.0,
+      "confusion_matrix": [
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          5
+        ]
+      ],
+      "labels_order": [
+        0,
+        1
+      ]
+    },
+    "baseline_comparison_buckets": {
+      "url_only_flagged": 3,
+      "context_mismatch_only": 0,
+      "both_concerning": 5,
+      "insufficient_evidence": 3,
+      "neither_flagged": 1
+    },
+    "scenario_results": [
+      {
+        "scenario_id": "S01_NORMAL_HTTPS",
+        "scenario_label": "Normal HTTPS website QR code",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Education",
+        "actual_context_purpose": "Education",
+        "expected_destination_purpose": "Education",
+        "actual_destination_purpose": "Education",
+        "expected_match_label": 1,
+        "rule_consistency_status": "Likely Context-Route Match",
+        "rule_consistency_score": 100,
+        "ml_consistency_label": "Consistent (Match)",
+        "url_rule_level": "low",
+        "url_rule_score": 0,
+        "url_ml_label": "Benign",
+        "comparison_bucket": "neither_flagged"
+      },
+      {
+        "scenario_id": "S02_SUSPICIOUS_URL_IP",
+        "scenario_label": "Suspicious IP-based URL QR code",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Event information",
+        "actual_context_purpose": "Event information",
+        "expected_destination_purpose": "Banking",
+        "actual_destination_purpose": "Banking",
+        "expected_match_label": 0,
+        "rule_consistency_status": "Potential Context-Route Mismatch",
+        "rule_consistency_score": 15,
+        "ml_consistency_label": "Inconsistent (Mismatch)",
+        "url_rule_level": "moderate",
+        "url_rule_score": 54,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "both_concerning"
+      },
+      {
+        "scenario_id": "S03_URL_SHORTENER",
+        "scenario_label": "URL shortening service QR code",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Event registration",
+        "actual_context_purpose": "Event registration",
+        "expected_destination_purpose": "Unknown purpose",
+        "actual_destination_purpose": "Unknown purpose",
+        "expected_match_label": -1,
+        "rule_consistency_status": "Insufficient Evidence",
+        "rule_consistency_score": null,
+        "ml_consistency_label": "Insufficient Evidence",
+        "url_rule_level": "low",
+        "url_rule_score": 15,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "insufficient_evidence"
+      },
+      {
+        "scenario_id": "S04_MISLEADING_DESTINATION",
+        "scenario_label": "Misleading brand-impersonating destination name",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Event information",
+        "actual_context_purpose": "Event information",
+        "expected_destination_purpose": "Payment",
+        "actual_destination_purpose": "Payment",
+        "expected_match_label": 0,
+        "rule_consistency_status": "Potential Context-Route Mismatch",
+        "rule_consistency_score": 24,
+        "ml_consistency_label": "Inconsistent (Mismatch)",
+        "url_rule_level": "high",
+        "url_rule_score": 60,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "both_concerning"
+      },
+      {
+        "scenario_id": "S05_UNUSUAL_URL_PARAMS",
+        "scenario_label": "Unusual URL query parameters & obfuscation",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Event registration",
+        "actual_context_purpose": "Event registration",
+        "expected_destination_purpose": "Registration",
+        "actual_destination_purpose": "Registration",
+        "expected_match_label": 1,
+        "rule_consistency_status": "Likely Context-Route Match",
+        "rule_consistency_score": 100,
+        "ml_consistency_label": "Consistent (Match)",
+        "url_rule_level": "moderate",
+        "url_rule_score": 40,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "url_only_flagged"
+      },
+      {
+        "scenario_id": "S06_LEGIT_CTX_SUSP_DEST",
+        "scenario_label": "Legitimate-looking context with suspicious banking destination",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Event information",
+        "actual_context_purpose": "Event information",
+        "expected_destination_purpose": "Banking",
+        "actual_destination_purpose": "Banking",
+        "expected_match_label": 0,
+        "rule_consistency_status": "Potential Context-Route Mismatch",
+        "rule_consistency_score": 15,
+        "ml_consistency_label": "Inconsistent (Mismatch)",
+        "url_rule_level": "low",
+        "url_rule_score": 0,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "both_concerning"
+      },
+      {
+        "scenario_id": "S07_MATCHING_CTX_DEST",
+        "scenario_label": "Matching shopping context and checkout destination",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Shopping",
+        "actual_context_purpose": "Shopping",
+        "expected_destination_purpose": "Payment",
+        "actual_destination_purpose": "Payment",
+        "expected_match_label": 1,
+        "rule_consistency_status": "Likely Context-Route Match",
+        "rule_consistency_score": 71,
+        "ml_consistency_label": "Consistent (Match)",
+        "url_rule_level": "low",
+        "url_rule_score": 0,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "url_only_flagged"
+      },
+      {
+        "scenario_id": "S08_INSUFFICIENT_CONTEXT",
+        "scenario_label": "QR code with insufficient/missing context",
+        "sample_type": "manual_test_case",
+        "expected_context_purpose": "Unknown purpose",
+        "actual_context_purpose": "Unknown purpose",
+        "expected_destination_purpose": "General information",
+        "actual_destination_purpose": "Unknown purpose",
+        "expected_match_label": -1,
+        "rule_consistency_status": "Context Unavailable",
+        "rule_consistency_score": null,
+        "ml_consistency_label": "Insufficient Evidence",
+        "url_rule_level": "low",
+        "url_rule_score": 0,
+        "url_ml_label": "Benign",
+        "comparison_bucket": "insufficient_evidence"
+      },
+      {
+        "scenario_id": "S09_MATCHING_EVENT_REG",
+        "scenario_label": "Matching event registration poster and destination",
+        "sample_type": "manual_test_case",
+        "expected_context_purpose": "Event registration",
+        "actual_context_purpose": "Event registration",
+        "expected_destination_purpose": "Registration",
+        "actual_destination_purpose": "Registration",
+        "expected_match_label": 1,
+        "rule_consistency_status": "Likely Context-Route Match",
+        "rule_consistency_score": 90,
+        "ml_consistency_label": "Consistent (Match)",
+        "url_rule_level": "low",
+        "url_rule_score": 0,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "url_only_flagged"
+      },
+      {
+        "scenario_id": "S10_NON_URL_TEXT",
+        "scenario_label": "Non-URL plain text QR payload",
+        "sample_type": "manual_test_case",
+        "expected_context_purpose": "General information",
+        "actual_context_purpose": "Unknown purpose",
+        "expected_destination_purpose": "Unknown purpose",
+        "actual_destination_purpose": "Unknown purpose",
+        "expected_match_label": -1,
+        "rule_consistency_status": "Insufficient Evidence",
+        "rule_consistency_score": null,
+        "ml_consistency_label": "Insufficient Evidence",
+        "url_rule_level": "info",
+        "url_rule_score": null,
+        "url_ml_label": "Not Applicable",
+        "comparison_bucket": "insufficient_evidence"
+      },
+      {
+        "scenario_id": "S11_MATCHING_EDU_LOGIN",
+        "scenario_label": "Compatible education context with LMS sign-in portal",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Education",
+        "actual_context_purpose": "Education",
+        "expected_destination_purpose": "Education",
+        "actual_destination_purpose": "Login or authentication",
+        "expected_match_label": 1,
+        "rule_consistency_status": "Partial / Review Recommended",
+        "rule_consistency_score": 55,
+        "ml_consistency_label": "Consistent (Match)",
+        "url_rule_level": "low",
+        "url_rule_score": 8,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "both_concerning"
+      },
+      {
+        "scenario_id": "S12_CONTEXT_PAYMENT_MISMATCH",
+        "scenario_label": "Healthcare brochure redirecting to unrelated shopping checkout",
+        "sample_type": "synthetic",
+        "expected_context_purpose": "Healthcare",
+        "actual_context_purpose": "Healthcare",
+        "expected_destination_purpose": "Shopping",
+        "actual_destination_purpose": "Payment",
+        "expected_match_label": 0,
+        "rule_consistency_status": "Potential Context-Route Mismatch",
+        "rule_consistency_score": 36,
+        "ml_consistency_label": "Inconsistent (Mismatch)",
+        "url_rule_level": "low",
+        "url_rule_score": 0,
+        "url_ml_label": "Phishing",
+        "comparison_bucket": "both_concerning"
+      }
+    ]
+  },
+  "qcrcl_day9_test_split": {
+    "dataset": "qcrcl_test.csv",
+    "is_synthetic": true,
+    "test_rows": 58,
+    "rule_based_metrics": {
+      "count": 58,
+      "accuracy": 0.8966,
+      "precision": 1.0,
+      "recall": 0.8286,
+      "f1": 0.9062,
+      "confusion_matrix": [
+        [
+          23,
+          0
+        ],
+        [
+          6,
+          29
+        ]
+      ]
+    },
+    "ml_model_metrics": {
+      "count": 58,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "confusion_matrix": [
+        [
+          23,
+          0
+        ],
+        [
+          0,
+          35
+        ]
+      ]
+    }
+  },
+  "known_limitations": [
+    "Tesseract native OCR binary is not installed in this environment; poster OCR gracefully degrades to manual context input.",
+    "Heavy Gaussian blur, large center obstruction, and strong noise can defeat OpenCV QRCodeDetector.",
+    "Day 9 QCRCL dataset is 100% controlled synthetic data; real-world paired QR poster evaluation remains future work.",
+    "PhiUSIIL URL phishing model exhibits structural homepage bias and cannot replace contextual/human verification."
+  ]
+}

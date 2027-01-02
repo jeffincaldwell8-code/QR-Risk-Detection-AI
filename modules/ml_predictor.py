@@ -11,6 +11,7 @@ Important:
 """
 
 import json
+import math
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -215,20 +216,34 @@ class PhishingURLPredictor:
                 }
 
             X_row = self.build_feature_row(feats)
-            pred_class = int(self.pipeline.predict(X_row)[0])
+            raw_preds = self.pipeline.predict(X_row)
+            if raw_preds is None or len(raw_preds) != 1:
+                raise ValueError("Model returned an unexpected prediction shape.")
+            pred_class = int(raw_preds[0])
+            if pred_class not in (0, 1):
+                raise ValueError(f"Model returned an unexpected class label: {pred_class}")
 
             phishing_prob: Optional[float] = None
             benign_prob: Optional[float] = None
             prob_note = "Model does not expose predict_proba()."
 
             if hasattr(self.pipeline, "predict_proba"):
-                probs = self.pipeline.predict_proba(X_row)[0]
+                proba_matrix = self.pipeline.predict_proba(X_row)
+                if proba_matrix is None or len(proba_matrix) != 1:
+                    raise ValueError("Model returned an unexpected probability shape.")
+                probs = proba_matrix[0]
                 classes = list(getattr(self.pipeline, "classes_", [0, 1]))
                 if 1 in classes and 0 in classes:
-                    phishing_prob = round(float(probs[classes.index(1)]), 4)
-                    benign_prob = round(float(probs[classes.index(0)]), 4)
+                    p_val = float(probs[classes.index(1)])
+                    b_val = float(probs[classes.index(0)])
+                    if not (math.isfinite(p_val) and math.isfinite(b_val)):
+                        raise ValueError("Model returned non-finite (NaN/Inf) probability values.")
+                    if not (0.0 <= p_val <= 1.0 and 0.0 <= b_val <= 1.0):
+                        raise ValueError("Model returned out-of-range probability values outside [0, 1].")
+                    phishing_prob = round(p_val, 4)
+                    benign_prob = round(b_val, 4)
                     prob_note = (
-                        "Estimated phishing probability from the Day 4 baseline classifier "
+                        "Estimated phishing probability from the trained URL classifier "
                         "(not separately Platt/isotonic-calibrated; not a guarantee of safety)."
                     )
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Risk Intelligence Report — QCRCL (Day 10)</title>
+  <title>Risk Intelligence Report — QCRCL (Day 11)</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
@@ -37,7 +37,7 @@
         <a href="#actions">Actions</a>
       </nav>
 
-      <span class="phase-pill">Day 10 &bull; Intelligence</span>
+      <span class="phase-pill">Day 11 &bull; Validated</span>
     </div>
   </header>
 
@@ -1110,6 +1110,85 @@
       </div>
     </section>
 
+    <!-- Day 11: Per-Scan Module Execution Status & Separate Benchmark Reliability Summary -->
+    {% if result.module_execution_status %}
+    <section id="reliability-panel" class="glass-card section-card">
+      <div class="card-header compact">
+        <div>
+          <h2>Per-Scan Module Execution Status</h2>
+          <p class="card-desc">Actual execution status of every pipeline stage for <strong>this individual QR scan</strong> (<code>{{ result.scan_id }}</code>).</p>
+        </div>
+        <span class="status-chip info-chip">This Scan Only</span>
+      </div>
+
+      <div class="exec-status-grid">
+        {% for step in result.module_execution_status %}
+        <div class="exec-tile">
+          <span class="check-pill {% if step.status == 'completed' %}pill-pass{% elif step.status in ('blocked', 'failed') %}pill-fail{% elif step.status in ('skipped', 'unavailable') %}pill-warn{% else %}pill-info{% endif %}">
+            {{ step.status | replace('_', ' ') | upper }}
+          </span>
+          <strong>{{ step.stage }}</strong>
+          <small>{{ step.detail }}</small>
+        </div>
+        {% endfor %}
+      </div>
+
+      {% if validation_summary %}
+      {% set rb = validation_summary.robustness %}
+      {% set qe = validation_summary.qcrcl_controlled_eval %}
+      <div class="bench-divider">
+        <div class="card-header compact">
+          <div>
+            <h3>Development Validation &amp; Benchmark Summary <small class="sub-tag">(Offline Tests — NOT Results From This QR Scan)</small></h3>
+            <p class="card-desc">{{ validation_summary.note }} Updated {{ validation_summary.generated_at }}.</p>
+          </div>
+          <span class="status-chip info-chip">Synthetic Benchmark</span>
+        </div>
+        <div class="dataset-stats-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Robustness Decode Rate</span>
+            <strong class="metric-value">{{ "%.1f"|format(rb.decode_success_rate * 100) }}%</strong>
+            <span class="metric-sub">{{ rb.decoded_success_count }} ok / {{ rb.decoded_failure_count }} failed</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Analysis Completion (Decoded)</span>
+            <strong class="metric-value score-num-low">{{ "%.1f"|format(rb.analysis_completion_rate_on_decoded * 100) }}%</strong>
+            <span class="metric-sub">Risk consistency: {{ "%.1f"|format(rb.risk_consistency_rate_on_decoded * 100) }}%</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">QCRCL Eval (12 Scenarios)</span>
+            <strong class="metric-value">{% if qe.rule_consistency_metrics.accuracy is not none %}{{ "%.1f"|format(qe.rule_consistency_metrics.accuracy * 100) }}%{% else %}N/A{% endif %}</strong>
+            <span class="metric-sub">Insufficient handled: {{ qe.insufficient_evidence_handled }}/{{ qe.insufficient_evidence_expected }}</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Security Controls Verified</span>
+            <strong class="metric-value score-num-low">{{ validation_summary.security_hardening_status | length }} checks</strong>
+            <span class="metric-sub">CSP, SSRF, Bomb Guard, Bounds</span>
+          </div>
+        </div>
+        {% if rb.partial_or_failed_transformations %}
+        <div class="sub-block">
+          <h3>Failed / Weak Benchmark Scenarios</h3>
+          <div class="keyword-chips">
+            {% for name in rb.partial_or_failed_transformations %}
+            <span class="kw-chip kw-urgent">{{ name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        <div class="sub-block">
+          <h3>Known System Limitations</h3>
+          <ul class="warning-list">
+            {% for lim in validation_summary.known_limitations %}
+            <li>{{ lim }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
     <!-- Future QCRCL Modules Card -->
     <section class="glass-card section-card">
       <div class="card-header compact">
@@ -1136,7 +1215,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 10 &bull; Explainable Risk Intelligence)</span>
+      <span>QCRCL &mdash; Cybersecurity AI Mini-Project (Day 11 &bull; Security Validation &amp; Robustness)</span>
       <span>Automated analysis cannot guarantee website safety</span>
     </div>
   </footer>

@@ -1,6 +1,6 @@
 # QCRCL — Context-Route Consistency Learning for Explainable QR Code Risk Detection Using AI
 
-> **Phase Status:** **Day 10 — Advanced Explainable QR Risk Intelligence Dashboard**
+> **Phase Status:** **Day 11 — End-to-End Security Validation and Adversarial QR Robustness**
 > Active phishing baseline: **`Tuned Random Forest (42f)`** (`models/phishing_url_model.pkl`, `2.647 MB`).
 > Separate QCRCL consistency model: **`Decision Tree` (experimental — controlled synthetic data)** (`models/qcrcl_consistency_model.pkl`, `2.8 KB`).
 > Automated analysis cannot detect every malicious QR code or guarantee website safety.
@@ -50,9 +50,16 @@ The long-term goal of **QCRCL** (deadline: **January 4, 2027**) is to detect QR 
   - Reports: [reports/day9_dataset_statistics.md](reports/day9_dataset_statistics.md), [reports/day9_qcrcl_evaluation.md](reports/day9_qcrcl_evaluation.md), [reports/day9_qcrcl_research_progress.md](reports/day9_qcrcl_research_progress.md)
 - **Day 10 — Advanced Explainable QR Risk Intelligence Dashboard:**
   - Unified non-averaging risk intelligence engine (`modules/risk_explainer.py`) synthesizing all 5 module layers with canonical deduplication, positive vs suspicious indicators, missing/inconclusive tracking, influencing QCRCL features, and tailored recommendations
-  - Safe downloadable **JSON** and **PDF** report generator (`modules/report_generator.py`, powered by `PyMuPDF` / `fitz`) exposed via `/api/report/json` and `/api/report/pdf`
+  - Safe downloadable **JSON** and **PDF** report generator (`modules/report_generator.py`, powered by `PyMuPDF`) exposed via `/api/report/json` and `/api/report/pdf`
   - Visual **Context-Route Comparison Flow**, **Risk Evidence Breakdown** bars, and 5-module summary strip on `templates/result.html`
   - Documentation: [reports/day10_explainability_documentation.md](reports/day10_explainability_documentation.md)
+- **Day 11 — End-to-End Security Validation & Adversarial QR Robustness:**
+  - 10-stage end-to-end tests across 10+ QR scenarios + failure handling (`tests/test_end_to_end.py`)
+  - Controlled adversarial QR robustness benchmark across 18 transformations (`tests/test_qr_robustness.py`, `scripts/run_day11_evaluation.py`) — **`48/54` (`88.9%`)** decode rate, **`100%`** risk consistency on decoded payloads
+  - Separate QCRCL reliability evaluator & URL-baseline comparator (`modules/qcrcl_evaluator.py`)
+  - Targeted security hardening: decompression-bomb protection (`25 MP / 8000 px`), CSP & `Cache-Control: no-store` headers, CRLF/control-char rejection, ML output bounds validation, null-byte/path-containment checks, `512 KB` report cap, and isolated failure handling
+  - Dashboard **Per-Scan Module Execution Status** strictly separated from the **Development Validation & Benchmark Summary**
+  - Reports & charts: [reports/day11_end_to_end_testing.md](reports/day11_end_to_end_testing.md), [reports/day11_robustness_evaluation.md](reports/day11_robustness_evaluation.md), [reports/day11_security_audit.md](reports/day11_security_audit.md), `reports/day11_robustness_chart.png`, `reports/day11_qcrcl_confusion_matrix.png`
 
 ---
 
@@ -126,4 +133,5 @@ py -m pip install -r requirements.txt
    py scripts/evaluate_qcrcl_model.py
    ```
 4. **Start Flask web app:** `py app.py` → open `http://127.0.0.1:5000`
-5. **Run all 110 automated tests (Days 1–10):** `py -m unittest discover -s tests -v`
+5. **Run Day 11 validation benchmark & charts:** `py scripts/run_day11_evaluation.py`
+6. **Run all 117 automated tests (Days 1–11):** `py -m unittest discover -s tests -v`

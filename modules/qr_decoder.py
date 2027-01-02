@@ -9,12 +9,18 @@ Security note:
     It never opens, executes, or connects to any decoded URL.
 """
 
+import warnings
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
+
+# Decompression-bomb defenses (Day 11 security hardening).
+MAX_IMAGE_PIXELS = 25_000_000  # 25 megapixels max
+MAX_IMAGE_DIMENSION = 8_000    # 8000 px max width or height
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 # Optional pyzbar fallback (disabled gracefully if not installed or DLL missing).
 try:
@@ -38,28 +44,42 @@ def _load_image_as_bgr(image_path: Path) -> Tuple[np.ndarray, Tuple[int, int]]:
     Returns:
         Tuple of (bgr_numpy_array, (width, height)).
     """
-    with Image.open(image_path) as pil_img:
-        # Handle rotated smartphone photos correctly.
-        pil_img = ImageOps.exif_transpose(pil_img)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        with Image.open(image_path) as pil_img:
+            width, height = pil_img.size
+            if (
+                width <= 0
+                or height <= 0
+                or width > MAX_IMAGE_DIMENSION
+                or height > MAX_IMAGE_DIMENSION
+                or (width * height) > MAX_IMAGE_PIXELS
+            ):
+                raise ValueError(
+                    f"Image dimensions ({width}x{height}) exceed safe processing limits."
+                )
 
-        # For animated formats like GIF, use the first frame only.
-        if getattr(pil_img, "is_animated", False):
-            pil_img.seek(0)
+            # Handle rotated smartphone photos correctly.
+            pil_img = ImageOps.exif_transpose(pil_img)
 
-        # Flatten transparency onto a white background so dark QR modules stay readable.
-        if pil_img.mode in ("RGBA", "LA") or (
-            pil_img.mode == "P" and "transparency" in pil_img.info
-        ):
-            rgba = pil_img.convert("RGBA")
-            background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-            pil_img = Image.alpha_composite(background, rgba).convert("RGB")
-        else:
-            pil_img = pil_img.convert("RGB")
+            # For animated formats like GIF, use the first frame only.
+            if getattr(pil_img, "is_animated", False):
+                pil_img.seek(0)
 
-        width, height = pil_img.size
-        rgb_array = np.array(pil_img)
-        bgr_array = cv2.cvtColor(rgb_array, cv2.COLOR_RGB2BGR)
-        return bgr_array, (width, height)
+            # Flatten transparency onto a white background so dark QR modules stay readable.
+            if pil_img.mode in ("RGBA", "LA") or (
+                pil_img.mode == "P" and "transparency" in pil_img.info
+            ):
+                rgba = pil_img.convert("RGBA")
+                background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+                pil_img = Image.alpha_composite(background, rgba).convert("RGB")
+            else:
+                pil_img = pil_img.convert("RGB")
+
+            width, height = pil_img.size
+            rgb_array = np.array(pil_img)
+            bgr_array = cv2.cvtColor(rgb_array, cv2.COLOR_RGB2BGR)
+            return bgr_array, (width, height)
 
 
 def _add_white_border(image: np.ndarray, border_px: int = 24) -> np.ndarray:
@@ -195,6 +215,16 @@ def decode_qr_image(file_path: str) -> Dict[str, object]:
 
     try:
         bgr_image, (width, height) = _load_image_as_bgr(path)
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        return {
+            "success": False,
+            "decoded_text": None,
+            "all_results": [],
+            "multiple_detected": False,
+            "decoder_used": None,
+            "image_size": None,
+            "error": "The uploaded image exceeds safe pixel limits and was rejected for safety.",
+        }
     except (UnidentifiedImageError, OSError, ValueError):
         return {
             "success": False,
